@@ -93,34 +93,44 @@ const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return n
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 /* ===== estado ===== */
-let MODE=null,ROOM=null,PLAYERS=[],ME=null,LASTSIG="",view="lobby",P=null,db=null,user=null,unsubP=null,ROOMS=null,dbState="conectando";
-let liveTimer=null,speed=110;
+let DBUID=null,MODE=null,ROOM=null,PLAYERS=[],ME=null,LASTSIG="",view="lobby",P=null,db=null,user=null,unsubP=null,ROOMS=null,dbState="conectando";
+let liveTimer=null,speed=+(lsGet("rdm_speed")||380),REAL=null,HSUB=[];
+const SPEEDS=[[650,"lenta"],[380,"normal"],[150,"rápida"],[40,"turbo"]];
+const spdName=()=>(SPEEDS.find(x=>x[0]===speed)||SPEEDS[1])[1];
 
 function myPlayer(){return PLAYERS.find(p=>p.uid===ME)}
 function myTeamId(){const p=myPlayer();if(!p||p.team==null||(p.left!=null&&p.left<=W().md))return null;const o=E.owners(PLAYERS,W().md)[p.team];return o&&o.uid===ME?p.team:null}
 function my(){const id=myTeamId();return id==null?null:team(id)}
-function sig(md){return JSON.stringify(PLAYERS.map(p=>{const m={};for(const k in p.moves||{})if(+k<md&&p.moves[k])m[k]=p.moves[k];return[p.uid,p.team,p.join,p.left,m]}))}
+function sig(md){return JSON.stringify(PLAYERS.map(p=>{const m={};for(const k in p.moves||{})if(parseInt(k)<md&&p.moves[k])m[k]=p.moves[k];return[p.uid,p.team,p.join,p.left,m]}))}
 function setHum(){const o=E.owners(PLAYERS,W().md),h={};for(const t in o)h[t]=1;E.setHumans(h)}
 
 /* Recalcula o mundo a partir das jogadas de todos. */
 function sync(){
-  let steps=0;
+  let steps=0;if(REAL&&E.W!==REAL&&REAL.seed===(ROOM&&ROOM.seed))E.W=REAL;
   if(!E.W||E.W.seed!==ROOM.seed||sig(E.W.md)!==LASTSIG){E.rebuild(ROOM.seed,PLAYERS);LASTSIG=sig(E.W.md);steps=-1}
   else{while(E.canStep(PLAYERS)){E.stepFrom(PLAYERS);steps++}LASTSIG=sig(E.W.md)}
-  setHum();
+  REAL=E.W;setHum();
   const pk=pkey();if(!P||P._k!==pk){P=lsGet(pk)||null;if(P)P._k=pk}
-  applyNames();
+  makePreview();
   return steps;
+}
+/* mostra compras/vendas da data já aplicadas (como no Elifoot); a jogada só vale de verdade no início da rodada */
+function makePreview(){
+  E.W=REAL;setHum();const t=myTeamId();
+  if(t!=null&&P&&!REAL.pend&&((P.buy||[]).length||(P.sell||[]).length||P.ex)){const V=structuredClone(REAL);E.W=V;try{E.applyMoves(t,{pr:P.pr,ex:P.ex,buy:P.buy||[],sell:P.sell||[]})}catch(e){E.W=REAL}}
+  applyNames();
 }
 function pkey(){return`t98p_${ROOM.code}_${ME}_${E.W.md}`}
 function pending(){const t=my();if(!t)return null;if(!P||P._k!==pkey()){P=lsGet(pkey())||{xi:null,f:"4-4-2",pr:t.price,ex:0,buy:[],sell:[]};P._k=pkey()}
   if(!P.xi)P.xi=E.autoXI(t,P.f).map(p=>p.id);return P}
-function saveP(){if(P)lsSet(P._k,P)}
+function saveP(){if(P)lsSet(P._k,P);makePreview()}
 function onData(){
   if(!ROOM)return;
   const steps=sync();
   if(view==="pick")return;
-  if(steps===1&&["wait","home","live"].includes(view)&&my())return live(E.W.last);
+  if(steps>0&&["wait","home","live","half","halfwait","pass"].includes(view)&&my()){
+    if(W().pend)return live(curL(),1,45);
+    return live(W().last,steps===1?46:1,90)}
   if(steps!==0||["wait","home","lobby","room"].includes(view)){if(!myPlayer())return pickScreen();return home()}
 }
 
@@ -147,7 +157,7 @@ function render(h){$("app").innerHTML=h;window.scrollTo(0,0)}
 function solo(fresh){
   let s=lsGet("t98_solo");
   if(fresh||!s){if(s&&fresh)return modal("Novo jogo",`<p>Apagar o jogo salvo neste aparelho e começar outro?</p><div class="row"><button onclick="T.close();T.soloNew()">Sim</button><button onclick="T.close()">Não</button></div>`);return soloNew()}
-  MODE="solo";ROOM={code:"solo",seed:s.seed,name:"Jogo neste aparelho",owner:"solo"};PLAYERS=s.players;LASTSIG="";E.W=null;
+  REAL=null;P=null;MODE="solo";ROOM={code:"solo",seed:s.seed,name:"Jogo neste aparelho",owner:"solo"};PLAYERS=s.players;LASTSIG="";E.W=null;
   ME=null;sync();if(!PLAYERS.length)return pickScreen();ME=nextLocal()||firstLocal();sync();if(PLAYERS.length>1)return passScreen();home();
 }
 function soloNew(){const seed=(Date.now()%2147483647)|0;lsSet("t98_solo",{seed,players:[]});try{for(const k of Object.keys(localStorage))if(k.startsWith("t98p_solo")||k.startsWith("t98_seen_solo")||k==="t98_names_solo")localStorage.removeItem(k)}catch(e){}solo(false)}
@@ -184,7 +194,7 @@ function fbDb(){
     })};
 }
 async function initDb(){
-  if(!window.claude||!window.claude.use){db=fbDb();ME=localUid();user={id:async()=>ME};
+  if(!window.claude||!window.claude.use){db=fbDb();ME=localUid();DBUID=ME;user={id:async()=>ME};
     let wanted=new URLSearchParams(location.search).get("sala");
     db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));if(wanted&&ROOMS.some(r=>r.code===wanted)&&view==="lobby"){const w=wanted;wanted=null;return openRoom(w)}if(view==="lobby")lobby()},()=>{dbState="off";db=null;if(view==="lobby")lobby()});
     if(view==="lobby")lobby();return}
@@ -192,7 +202,7 @@ async function initDb(){
   try{db=await window.claude?.use?.("db");user=await window.claude?.use?.("user")}catch(e){db=null}
   clearTimeout(tm);
   if(!db||!user){db=null;dbState="off";if(view==="lobby")lobby();return}
-  try{ME=await user.id();if(ME)ME=String(ME).replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").slice(0,120)}catch(e){ME=null}
+  try{ME=await user.id();if(ME)ME=String(ME).replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").slice(0,120)}catch(e){ME=null};DBUID=ME
   if(!ME){db=null;dbState="off";if(view==="lobby")lobby();return}
   db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));if(view==="lobby")lobby()},()=>{});
   if(view==="lobby")lobby();
@@ -206,7 +216,7 @@ async function createRoom(){
 }
 async function openRoom(code,given){
   const r=given||(ROOMS||[]).find(x=>x.code===code);if(!r)return;
-  MODE="room";ROOM=r;PLAYERS=[];LASTSIG="";E.W=null;view="room";
+  MODE="room";ME=DBUID;ROOM=r;PLAYERS=[];LASTSIG="";E.W=null;REAL=null;P=null;view="room";
   render(win("Sala "+esc(r.name),"Carregando jogadores…"));
   if(unsubP)unsubP();
   unsubP=db.collection(`rooms/${code}/players`).onSnapshot(s=>{
@@ -252,6 +262,7 @@ function home(){
   const t=my();
   if(!t){if(!myPlayer())return pickScreen();return render(win(esc(ROOM.name),`<p>Seu clube agora é controlado pelo computador.</p><button onclick="T.lobby()">◀ Início</button>${rosterBox()}`))}
   const sm=W().summary;if(sm&&lsGet("t98_seen_"+ROOM.code+ME)!==sm.season)return seasonScreen();
+  if(W().pend){if(needHalf())return halfScreen();return halfWait()}
   const ready=myPlayer().moves&&myPlayer().moves[W().md];
   if(ready&&MODE==="room")return waitScreen();
   const st=E.standing(t.div),pos=st.findIndex(x=>x.id===t.id)+1,pd=pending(),pv=preview();
@@ -259,14 +270,14 @@ function home(){
   const btn=(f,l)=>`<button onclick="T.${f}()">${l}</button>`;
   render(win(`Técnico ${esc(myPlayer().coach)}`,`
   <div class="kpi" style="margin-bottom:10px"><div class="row" style="flex:1 1 200px">${badge(t)} <b style="font:800 24px/1 'Barlow Condensed',sans-serif">${esc(t.n)}</b></div><div class="k"><b>${pos}º</b><span>${E.DIVN[t.div]}</span></div><div class="k"><b>${fm(t.cash)}</b><span>Caixa</span></div></div>
-  <div class="sunk pad" style="margin-bottom:8px"><b>Próximo:</b> ${esc(nextInfo(t))}<br><span class="muted small">Temporada ${W().season} · data ${W().md-W().s0+1} de ${W().sched.length} · esquema ${esc(pd.f)}${pd.buy.length||pd.sell.length||pd.ex?` · negociações pendentes: ${pd.buy.length} compra(s), ${pd.sell.length} venda(s)${pd.ex?", ampliação":""} → saldo previsto ${fm(pv)}`:""}</span></div>
+  <div class="sunk pad" style="margin-bottom:8px"><b>Próximo:</b> ${esc(nextInfo(t))}<br><span class="muted small">Temporada ${W().season} · data ${W().md-W().s0+1} de ${W().sched.length} · esquema ${esc(pd.f)}${pd.buy.length||pd.sell.length?` · nesta data: ${pd.buy.length} contratação(ões), ${pd.sell.length} venda(s)`:""}</span></div>
   <div class="grid"><button class="go" onclick="T.confirm()">${MODE==="room"?"Pronto! Avançar rodada":PLAYERS.length>1?"Pronto! Passar a vez":"Jogar rodada"}</button>${btn("squad","Elenco e escalação")}${btn("table","Classificação")}${btn("results","Resultados")}${btn("cup","Copa")}${btn("market","Mercado")}${btn("finance","Finanças")}${btn("scorers","Artilharia")}<button onclick="T.lobby()">Sair</button></div>
   ${rosterBox()}
   <h2>Notícias</h2><div class="sunk news pad" style="max-height:240px;overflow:auto">${nws.map(n=>`<div>${esc(n.s)}</div>`).join("")||"<div>Bem-vindo! Monte o time e confirme para começar.</div>"}</div>
   ${honors(t)}`,`${W().season}`));
 }
 function honors(t){const h=W().honors.filter(x=>x.team===t.id);return h.length?`<p>🏆 Títulos: ${h.map(x=>esc(x.comp+" "+x.season)).join(", ")}</p>`:""}
-function preview(){const t=my(),pd=pending();let c=t.cash;for(const id of pd.buy){const[p]=E.pById(id);if(p)c-=E.buyPrice(p)}for(const id of pd.sell){const o=E.sellOffer(id);if(o)c+=o.price}if(pd.ex)c-=12;return c}
+function preview(){return my().cash}
 
 async function confirm(){
   const t=my(),pd=pending();
@@ -275,7 +286,7 @@ async function confirm(){
   const mv={xi:pd.xi.slice(),f:pd.f,pr:pd.pr,ex:pd.ex?1:0,buy:pd.buy.slice(),sell:pd.sell.slice()};
   const md=W().md;
   if(MODE==="solo"){myPlayer().moves[md]=mv;soloSave();const nx=nextLocal();if(nx){ME=nx;sync();return passScreen()}
-    const n=sync();ME=firstLocal();sync();return n===1?live(W().last):home()}
+    const n=sync();ME=firstLocalPlaying();makePreview();return W().pend?live(curL(),1,45):n>0?live(W().last,1,90):home()}
   try{view="wait";await db.doc(`rooms/${ROOM.code}/players/${ME}`).update({moves:{[md]:mv}});}catch(e){view="home";return msg("Não foi possível enviar. Tente de novo.")}
   if(view==="wait")waitScreen();
 }
@@ -295,12 +306,14 @@ function squad(){
   const xi=t.pl.filter(p=>ids.has(p.id));
   const rows=t.pl.slice().sort((a,b)=>"GDMA".indexOf(a.p)-"GDMA".indexOf(b.p)||b.f-a.f).map(p=>{
     const st=p.inj>0?`🚑${p.inj}`:p.sus>0?"🟥susp":p.yc?`🟨${p.yc}`:"";
-    return`<tr class="${ids.has(p.id)?"me":""}"><td><input type="checkbox" class="chk" ${ids.has(p.id)?"checked":""} ${E.ok(p)&&!sold.has(p.id)?"":"disabled"} onchange="T.tog(${p.id},this.checked)" aria-label="Titular"></td><td><span class="pos p${p.p}">${p.p}</span></td><td><button class="sm" style="background:none;border:0;box-shadow:none;text-align:left;padding:0" onclick="T.ren(${p.id})">${esc(p.n)}</button></td><td class="f">${p.f}</td><td>${p.a}</td><td>${st}</td><td>${p.j}</td><td>${p.g}</td><td>${fm(E.value(p))}</td><td>${E.wage(p)}k</td><td>${sold.has(p.id)?`<button class="sm" onclick="T.unsell(${p.id})">Desfazer venda</button>`:`<button class="sm" onclick="T.sell(${p.id})">Vender</button>`}</td></tr>`}).join("");
+    return`<tr class="${ids.has(p.id)?"me":""}"><td><input type="checkbox" class="chk" ${ids.has(p.id)?"checked":""} ${E.ok(p)&&!sold.has(p.id)?"":"disabled"} onchange="T.tog(${p.id},this.checked)" aria-label="Titular"></td><td><span class="pos p${p.p}">${p.p}</span></td><td><button class="sm" style="background:none;border:0;box-shadow:none;text-align:left;padding:0" onclick="T.ren(${p.id})">${esc(p.n)}</button></td><td class="f">${p.f}</td><td>${p.a}</td><td>${st}</td><td>${p.j}</td><td>${p.g}</td><td>${fm(E.value(p))}</td><td>${E.wage(p)}k</td><td>${(pd.buy||[]).includes(p.id)?`<button class="sm" onclick="T.buy(${p.id},1)">Desfazer compra</button>`:`<button class="sm" onclick="T.sell(${p.id})">Vender</button>`}</td></tr>`}).join("");
+  const realP=id=>{for(const tt of (REAL||W()).teams)for(const q of tt.pl)if(q.id===id)return q;return null};
+  const soldRows=(pd.sell||[]).map(id=>{const p=realP(id);return p?`<div class="row" style="padding:4px 0"><span class="pos p${p.p}">${p.p}</span> ${esc(p.n)} <button class="sm" onclick="T.unsell(${id})">Desfazer venda</button></div>`:""}).join("");
   const avg=xi.length?(xi.reduce((s,p)=>s+p.f,0)/xi.length).toFixed(1):"-";
   const formOf=["D","M","A"].map(x=>xi.filter(p=>p.p===x).length).join("-");
   render(win("Elenco — "+esc(t.n),`<div class="row" style="margin-bottom:6px">${back}<label>Tática: <select onchange="T.setForm(this.value)">${E.FORMS.map(f=>`<option ${f===pd.f?"selected":""}>${f}</option>`).join("")}</select></label><button onclick="T.auto()">Escalar automático</button></div>
   <div class="sunk pad" style="margin-bottom:6px">Titulares: <b>${xi.length}/11</b> · Em campo: <b>${formOf}</b> · Força média: <b>${avg}</b><br><span class="small muted">Marque 11 titulares (com 1 goleiro). Toque no nome para renomear. Lesionados no jogo são trocados automaticamente.</span></div>
-  <div class="scroll sunk"><table><tr><th></th><th>P</th><th>Nome</th><th>F</th><th>Id</th><th></th><th>J</th><th>G</th><th>Valor</th><th>Sal./rod.</th><th></th></tr>${rows}</table></div>`,`${t.pl.length} jogadores`));
+  <div class="scroll sunk"><table><tr><th></th><th>P</th><th>Nome</th><th>F</th><th>Id</th><th></th><th>J</th><th>G</th><th>Valor</th><th>Sal./rod.</th><th></th></tr>${rows}</table></div>${soldRows?`<h2>Vendidos nesta data</h2><div class="sunk pad">${soldRows}</div>`:""}`,`${t.pl.length} jogadores`));
 }
 function tog(id,on){const pd=pending();if(on){if(pd.xi.length>=11){squad();return msg("Já há 11 titulares. Desmarque alguém antes.")}pd.xi.push(id)}else pd.xi=pd.xi.filter(x=>x!==id);saveP();squad()}
 function ren(id){const[p]=E.pById(id);modal("Renomear jogador",`<input id="rnp" value="${esc(p.n)}" maxlength="28" style="width:100%"><p class="small muted">O nome muda só na sua tela.</p><div class="row"><button onclick="T.doRen(${id})">OK</button><button onclick="T.close()">Cancelar</button></div>`)}
@@ -308,10 +321,10 @@ function names(){return lsGet("t98_names_"+(ROOM&&ROOM.code))||{}}
 function doRen(id){const v=$("rnp").value.trim();const n=names();if(v)n[id]=v;else delete n[id];lsSet("t98_names_"+ROOM.code,n);applyNames();close();squad()}
 function applyNames(){const n=names();if(!E.W)return;for(const t of E.W.teams)for(const p of t.pl)if(n[p.id]){p._orig=p._orig||p.n;p.n=n[p.id]}}
 function sell(id){
-  const t=my(),pd=pending();if(t.pl.length-pd.sell.length<=16)return msg("Seu elenco precisa de pelo menos 16 jogadores.");
-  const[p]=E.pById(id),o=E.sellOffer(id);
+  const t=my(),pd=pending();if(t.pl.length<=16)return msg("Seu elenco precisa de pelo menos 16 jogadores.");
+  const[p]=E.pById(id);let o=null;{const V=structuredClone(REAL);E.W=V;try{E.applyMoves(t.id,{sell:pd.sell||[]});o=E.sellOffer(id)}catch(e){}makePreview()}
   if(!o)return msg(`Nenhum clube fez proposta por ${p.n} nesta data. Tente na próxima.`);
-  modal("Proposta",`<p>${badge(team(o.buyer))} <b>${esc(team(o.buyer).n)}</b> oferece <b>${fm(o.price)}</b> por <b>${esc(p.n)}</b> (valor de mercado ${fm(E.value(p))}).</p><p class="small muted">A venda é concluída no início da próxima data.</p><div class="row"><button onclick="T.acc(${id})">✅ Aceitar</button><button onclick="T.close()">❌ Recusar</button></div>`);
+  modal("Proposta",`<p>${badge(team(o.buyer))} <b>${esc(team(o.buyer).n)}</b> oferece <b>${fm(o.price)}</b> por <b>${esc(p.n)}</b> (valor de mercado ${fm(E.value(p))}).</p><p class="small muted">O jogador sai do elenco e o dinheiro entra na hora.</p><div class="row"><button onclick="T.acc(${id})">✅ Aceitar</button><button onclick="T.close()">❌ Recusar</button></div>`);
 }
 function acc(id){const pd=pending();if(!pd.sell.includes(id))pd.sell.push(id);pd.xi=pd.xi.filter(x=>x!==id);saveP();close();squad()}
 function unsell(id){const pd=pending();pd.sell=pd.sell.filter(x=>x!==id);saveP();squad()}
@@ -322,13 +335,18 @@ function market(){
   view="market";const t=my(),pd=pending(),mk=E.marketList();
   const rows=mk.map(id=>E.pById(id)).filter(([p])=>p&&(!mktF||p.p===mktF)).sort((a,b)=>b[0].f-a[0].f).map(([p,o])=>{const on=pd.buy.includes(p.id);
     return`<tr class="${on?"me":""}"><td><span class="pos p${p.p}">${p.p}</span></td><td>${esc(p.n)}</td><td>${badge(o)}</td><td class="f">${p.f}</td><td>${p.a}</td><td>${fm(E.buyPrice(p))}</td><td>${E.wage(p)}k</td><td><button class="sm" onclick="T.buy(${p.id})">${on?"Cancelar":"Comprar"}</button></td></tr>`}).join("");
-  render(win("Mercado de transferências",`<div class="row" style="margin-bottom:6px">${back}<span class="lcd">${fm(preview())}</span></div><div class="row" style="margin-bottom:6px">${["","G","D","M","A"].map(f=>`<button class="${mktF===f?"on":""}" onclick="T.mf('${f}')">${f||"Todos"}</button>`).join("")}</div>
+  const bought=(pd.buy||[]).map(id=>{const r=E.pById(id);return r[0]?`<div class="row" style="padding:4px 0"><span class="pos p${r[0].p}">${r[0].p}</span> <b>${esc(r[0].n)}</b> <span class="muted small">força ${r[0].f}</span> <button class="sm" onclick="T.buy(${id},1)">Desfazer</button></div>`:""}).join("");
+  render(win("Mercado de transferências",`<div class="row" style="margin-bottom:6px">${back}<span class="lcd">${fm(preview())}</span></div>${bought?`<div class="sunk pad" style="margin-bottom:8px"><b>Contratados nesta data</b>${bought}</div>`:""}<div class="row" style="margin-bottom:6px">${["","G","D","M","A"].map(f=>`<button class="${mktF===f?"on":""}" onclick="T.mf('${f}')">${f||"Todos"}</button>`).join("")}</div>
   <div class="scroll sunk"><table><tr><th>P</th><th>Nome</th><th>Clube</th><th>F</th><th>Id</th><th>Preço</th><th>Sal.</th><th></th></tr>${rows}</table></div>
-  <p class="small muted">Saldo previsto já desconta as compras marcadas. As compras se concluem no início da próxima data; a lista muda a cada data.</p>`,`${t.pl.length}/30`));
+  <p class="small muted">O jogador contratado entra no elenco na hora e já pode ser escalado. A lista muda a cada rodada.</p>`,`${t.pl.length}/30`));
 }
-function buy(id){const t=my(),pd=pending();if(pd.buy.includes(id))pd.buy=pd.buy.filter(x=>x!==id);else{const[p]=E.pById(id);
-  if(t.pl.length+pd.buy.length>=30)return msg("Elenco cheio (máximo 30).");
-  if(preview()-E.buyPrice(p)<-5)return msg(`Dinheiro insuficiente. Preço: ${fm(E.buyPrice(p))}.`);pd.buy.push(id)}saveP();market()}
+function buy(id,undo){const t=my(),pd=pending();pd.buy=pd.buy||[];
+  if(pd.buy.includes(id)){pd.buy=pd.buy.filter(x=>x!==id);pd.xi=pd.xi.filter(x=>x!==id);saveP();return view==="squad"?squad():market()}
+  const[p,o]=E.pById(id);if(!p)return;
+  if(t.pl.length>=30)return msg("Elenco cheio (máximo 30).");
+  if(o.pl.length<=16)return msg(`${o.n} não libera mais jogadores.`);
+  const price=E.buyPrice(p);if(t.cash-price<-5)return msg(`Dinheiro insuficiente. Preço: ${fm(price)}.`);
+  pd.buy.push(id);saveP();market();msg(`✅ ${p.n} contratado por ${fm(price)}! Já está no seu elenco.`)}
 
 /* ===== tabelas ===== */
 function table(dv){
@@ -370,7 +388,9 @@ function setPrice(){const v=+$("pr").value;if(v>=1&&v<=500){pending().pr=Math.ro
 function expand(){const pd=pending();if(!pd.ex&&preview()<12)return msg("Dinheiro insuficiente.");pd.ex=pd.ex?0:1;saveP();finance()}
 
 /* ===== jogo ao vivo ===== */
-function live(L){
+function curL(){const p=W().pend;return p?{ms:p.ms,cup:p.sd.cup,c:p.sd.c,ab:p.sd.ab}:W().last}
+function live(L,from,to){
+  from=from||1;to=to||90;
   view="live";clearInterval(liveTimer);applyNames();
   const t=my();if(!t)return home();
   let mine=L.ms.find(m=>m.h===t.id||m.a===t.id);
@@ -379,23 +399,58 @@ function live(L){
   if(!ms.length){return home()}
   const hum=E.owners(PLAYERS,W().md);
   const title=comp==="cup"?"Copa — "+E.CUPN[L.cup]:`${E.DIVN[+comp[2]]} — ${(comp==="lg2"?L.c:L.ab)+1}ª rodada`;
-  let min=0;
-  render(win(title,`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lcd" id="clk">0'</div><div class="row"><button id="sp" onclick="T.spd()">Velocidade: ${speed>80?"normal":speed>25?"rápida":"turbo"}</button><button onclick="T.skip()">Pular</button></div></div>
+  let min=from-1;
+  render(win(title,`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lcd" id="clk">${min}'</div><div class="row"><button id="sp" onclick="T.spd()">Velocidade: ${spdName()}</button><button onclick="T.skip()">Pular</button></div></div>
   <div class="games sunk" id="gms"></div>
   ${mine?`<h2>Lances — ${esc(team(mine.h).n)} × ${esc(team(mine.a).n)}</h2><div class="sunk log" id="lg"></div>`:""}
-  <div class="row" style="margin-top:8px"><button id="dn" class="go" style="display:none" onclick="T.afterLive()">Continuar ▶</button></div>`,"ao vivo"));
+  <div class="row" style="margin-top:8px"><button id="dn" class="go" style="display:none" onclick="${to===45?"T.toHalf()":"T.afterLive()"}">${to===45?"Intervalo ▶":"Continuar ▶"}</button></div>`,to===45?"1º tempo":"ao vivo"));
   const draw=()=>{
-    $("clk").textContent=min>=90?"FIM":min+"'";
+    $("clk").textContent=min>=90?"FIM":min===45&&to===45?"INTERVALO":min+"'";
     $("gms").innerHTML=ms.map(m=>{const g=[0,0];let flash=false;for(const e of m.ev)if(e.k==="g"&&e.min<=min){g[e.s]++;if(min-e.min<3&&min<90)flash=true}
       const cls=t&&(m.h===t.id||m.a===t.id)?"mine":hum[m.h]||hum[m.a]?"hu":"";
       return`<div class="g ${cls}"><div class="l">${esc(team(m.h).n)} ${badge(team(m.h))}</div><div class="sc ${flash?"goal":""}">${g[0]} × ${g[1]}${min>=90&&m.pen?`<br><small>pên ${m.pen[0]}-${m.pen[1]}</small>`:""}</div><div class="r">${badge(team(m.a))} ${esc(team(m.a).n)}</div></div>`}).join("");
     if(mine&&$("lg"))$("lg").innerHTML=mine.ev.filter(e=>e.min<=min).reverse().map(e=>`<div>${e.min}' ${esc(e.txt)}</div>`).join("")||"<div>Bola rolando…</div>";
   };
-  const tick=()=>{min++;draw();if(min>=90){clearInterval(liveTimer);$("dn").style.display=""}};
-  window.__live={restart:()=>{clearInterval(liveTimer);liveTimer=setInterval(tick,speed)},skip:()=>{min=89;tick()}};
+  const tick=()=>{min++;draw();if(min>=to){clearInterval(liveTimer);$("dn").style.display=""}};
+  window.__live={restart:()=>{clearInterval(liveTimer);liveTimer=setInterval(tick,speed)},skip:()=>{min=to-1;tick()}};
   draw();window.__live.restart();
 }
-function spd(){speed=speed>80?35:speed>25?10:110;$("sp").textContent="Velocidade: "+(speed>80?"normal":speed>25?"rápida":"turbo");window.__live&&window.__live.restart()}
+function spd(){const i=SPEEDS.findIndex(x=>x[0]===speed);speed=SPEEDS[(i+1)%SPEEDS.length][0];lsSet("rdm_speed",speed);$("sp").textContent="Velocidade: "+spdName();window.__live&&window.__live.restart()}
+
+/* ===== intervalo ===== */
+function myPendMatch(){const t=my(),p=W().pend;if(!t||!p)return null;const m=p.ms.find(x=>x.h===t.id||x.a===t.id);return m?{m,s:m.h===t.id?0:1}:null}
+function needHalf(){const mm=myPendMatch();if(!mm||!mm.m.human[mm.s])return false;const mv=myPlayer().moves||{};return !mv[W().md+"h"]}
+function firstLocalPlaying(){const p=W().pend;if(!p)return firstLocal();const need=E.halfNeeded(),o=E.owners(PLAYERS,W().md);for(const t in need)if(o[t])return o[t].uid;return firstLocal()}
+function nextLocalHalf(){const need=E.halfNeeded(),o=E.owners(PLAYERS,W().md),md=W().md;for(const t in need){const p=o[t];if(p&&!(p.moves&&p.moves[md+"h"]))return p.uid}return null}
+function toHalf(){clearInterval(liveTimer);if(needHalf()){HSUB=[];return halfScreen()}
+  if(MODE==="solo"){const nx=nextLocalHalf();if(nx){ME=nx;makePreview();HSUB=[];return passScreen()}}
+  halfWait()}
+function halfScreen(){
+  view="half";const mm=myPendMatch();if(!mm)return home();const{m,s}=mm,t=my();
+  const sc=[0,0];for(const e of m.ev)if(e.k==="g")sc[e.s]++;
+  const outIds=new Set(HSUB.map(x=>x[0])),inIds=new Set(HSUB.map(x=>x[1]));
+  const left=5-m.subs[s]-HSUB.length;
+  const xi=m.xi[s].filter(p=>!outIds.has(p.id)),bb=E.bench(m,s).filter(p=>!inIds.has(p.id));
+  const name=id=>{const r=E.pById(id);return r[0]?r[0].p+" "+r[0].n:"?"};
+  render(win("Intervalo — "+esc(team(m.h).s)+" "+sc[0]+" × "+sc[1]+" "+esc(team(m.a).s),`
+  <div class="sunk pad"><b>Substituições</b> <span class="muted small">(${m.subs[s]} já feitas, até 5 no total)</span>
+  ${HSUB.map((x,i)=>`<div class="row" style="padding:4px 0">🔁 <b>${esc(name(x[1]))}</b> entra · sai ${esc(name(x[0]))} <button class="sm" onclick="T.hsDel(${i})">Desfazer</button></div>`).join("")||'<p class="muted small" style="margin:6px 0">Nenhuma troca ainda.</p>'}
+  ${left>0&&bb.length?`<div class="row" style="margin-top:8px"><label>Sai <select id="hso">${xi.map(p=>`<option value="${p.id}">${p.p} ${esc(p.n)} (${p.f})</option>`).join("")}</select></label><label>Entra <select id="hsi">${bb.map(p=>`<option value="${p.id}">${p.p} ${esc(p.n)} (${p.f})</option>`).join("")}</select></label><button onclick="T.hsAdd()">Adicionar troca</button></div>`:""}</div>
+  <h2>Lances do 1º tempo</h2><div class="sunk log">${m.ev.slice().reverse().map(e=>`<div>${e.min}' ${esc(e.txt)}</div>`).join("")||"<div>Sem lances importantes.</div>"}</div>
+  <div class="row" style="margin-top:10px"><button class="go" onclick="T.hsGo()">Começar o 2º tempo ▶</button></div>`,"intervalo"));
+}
+async function hsGo(){
+  const md=W().md,mv={ok:1};if(HSUB.length)mv.subs=HSUB.slice();HSUB=[];
+  if(MODE==="solo"){myPlayer().moves[md+"h"]=mv;soloSave();const nx=nextLocalHalf();if(nx){ME=nx;makePreview();return passScreen()}
+    sync();ME=firstLocal();makePreview();return live(W().last,46,90)}
+  try{view="halfwait";await db.doc(`rooms/${ROOM.code}/players/${ME}`).update({moves:{[md+"h"]:mv}})}catch(e){view="half";return msg("Não foi possível enviar. Tente de novo.")}
+  if(view==="halfwait")halfWait();
+}
+function halfWait(){
+  view="halfwait";const need=E.halfNeeded(),o=E.owners(PLAYERS,W().md),md=W().md;
+  const rows=Object.keys(need).map(t=>{const p=o[t];if(!p)return"";const ok=p.moves&&p.moves[md+"h"];return`<tr><td>${badge(team(+t))}</td><td>${esc(p.coach)}</td><td>${ok?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ no vestiário</span>'}</td></tr>`}).join("");
+  render(win("Intervalo",`<div class="sunk pad"><p>O 2º tempo começa quando todos os técnicos voltarem do vestiário.</p></div><h2>Técnicos</h2><div class="sunk scroll"><table>${rows}</table></div><div class="row" style="margin-top:8px"><button onclick="T.lobby()">Sair (volto depois)</button></div>`));
+}
 
 /* ===== fim de temporada ===== */
 function seasonScreen(){
@@ -415,7 +470,7 @@ function close(){const m=$("mdl");if(m)m.remove()}
 function msg(s){modal("Aviso",`<p>${esc(s)}</p><button onclick="T.close()">OK</button>`)}
 
 
-window.T={copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},
+window.T={toHalf,hsGo,hsAdd:()=>{const o=+$("hso").value,i=+$("hsi").value;if(o&&i)HSUB.push([o,i]);halfScreen()},hsDel:i=>{HSUB.splice(i,1);halfScreen()},copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},
   table,results,cup,scorers,finance,setPrice,expand,spd,skip:()=>window.__live&&window.__live.skip(),seenSeason,close,
   setForm:f=>{const pd=pending();pd.f=f;pd.xi=E.autoXI(my(),f).map(p=>p.id);saveP();squad()},auto:()=>{const pd=pending();pd.xi=E.autoXI(my(),pd.f).map(p=>p.id);saveP();squad()}};
 lobby();initDb();

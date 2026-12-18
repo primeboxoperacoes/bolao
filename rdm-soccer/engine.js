@@ -176,8 +176,8 @@ function bench(m,s){const t=team(s?m.a:m.h);return t.pl.filter(p=>ok(p)&&m.used[
 function ev(m,s,k,txt,min){m.ev.push({min,s,k,txt})}
 function doSub(m,s,out,inn,min,why){const i=m.xi[s].indexOf(out);if(i<0||m.subs[s]>=5)return;m.xi[s][i]=inn;m.used[s].push(inn);m.subs[s]++;ev(m,s,"s",`🔁 ${inn.n} entra no lugar de ${out.n}${why||""}`,min)}
 function red(m,s,p,why,min){const i=m.xi[s].indexOf(p);if(i<0)return;m.xi[s].splice(i,1);p.sus=2;ev(m,s,"r",`🟥 ${p.n} expulso (${why})`,min)}
-function playMatch(m){
-  for(let min=1;min<=90;min++){
+function playRange(m,a,b){
+  for(let min=a;min<=b;min++){
     for(let s=0;s<2;s++){
       const A=power(m.xi[s]),B=power(m.xi[1-s]);
       const x=(A.att/Math.max(30,B.def))/.6;
@@ -196,6 +196,8 @@ function playMatch(m){
     }
     if(min===65||min===78)for(let s=0;s<2;s++){if(m.human&&m.human[s])continue;const bb=bench(m,s);if(bb.length&&m.subs[s]<5){const out=m.xi[s].filter(p=>p.p!=="G").sort((x,y)=>x.f-y.f)[0];if(out){const inn=bb.find(x=>x.p===out.p);if(inn&&inn.f>=out.f-2)doSub(m,s,out,inn,min)}}}
   }
+}
+function finishMatch(m){
   for(let s=0;s<2;s++)for(const p of m.used[s])p.j++;
   if(m.comp==="cup"&&m.sc[0]===m.sc[1]){
     const a=str(team(m.h)),b=str(team(m.a));let ph=0,pa=0;
@@ -210,7 +212,8 @@ function standing(dv){return W.teams.filter(t=>t.div===dv).map(t=>Object.assign(
 
 /* ---------- uma rodada (matchday) ----------
    moves: {teamId: jogada}  (apenas times humanos) */
-function step(moves){
+/* 1º tempo: aplica jogadas, escala e joga até o intervalo */
+function stepA(moves){
   W._humans={};for(const k in moves)W._humans[k]=1;
   const sd=cur();R=seeded(H(W.seed,"md",W.md));
   const tids=Object.keys(moves).map(Number).sort((a,b)=>a-b);
@@ -221,7 +224,21 @@ function step(moves){
   }else{
     for(const dv of[0,1,2]){const r=dv===2?sd.c:sd.ab;if(r<0)continue;for(const x of W.fx[dv][r])ms.push(newMatch(x[0],x[1],"lg"+dv,moves))}
   }
-  for(const m of ms){m.human=[moves[m.h]!==undefined,moves[m.a]!==undefined];playMatch(m)}
+  for(const m of ms){m.human=[moves[m.h]!==undefined,moves[m.a]!==undefined];playRange(m,1,45)}
+  W.pend={moves,ms,sd};
+  return {phase:"A"};
+}
+/* quem precisa decidir no intervalo: times humanos com jogo nesta data */
+function halfNeeded(){const r={};if(!W.pend)return r;for(const m of W.pend.ms){if(m.human[0])r[m.h]=1;if(m.human[1])r[m.a]=1}return r}
+/* 2º tempo: substituições do intervalo e resto da rodada */
+function stepB(half){
+  const {moves,ms,sd}=W.pend;
+  W._humans={};for(const k in moves)W._humans[k]=1;
+  R=seeded(H(W.seed,"md2",W.md));
+  for(const m of ms)for(let s=0;s<2;s++){const tid=s?m.a:m.h,hv=half[tid];if(!hv||!hv.subs)continue;
+    for(const x of hv.subs){if(m.subs[s]>=5)break;const out=m.xi[s].find(p=>p.id===x[0]);const inn=bench(m,s).find(p=>p.id===x[1]);if(out&&inn)doSub(m,s,out,inn,45)}}
+  for(const m of ms){playRange(m,46,90);finishMatch(m)}
+  W.pend=null;
   for(const t of W.teams)for(const p of t.pl){if(p.inj>0)p.inj--;if(p.sus>0)p.sus--}
   if(sd.cup!==undefined){
     const st=W.cup.stage;W.cup.hist.push(ms.map(m=>({h:m.h,a:m.a,sc:m.sc.slice(),pen:m.pen})));
@@ -260,7 +277,7 @@ function step(moves){
   const last={md:W.md-1,cup:sd.cup,c:sd.c,ab:sd.ab,ms:ms.map(m=>({h:m.h,a:m.a,comp:m.comp,sc:m.sc,pen:m.pen,ev:m.ev}))};
   W.last=last;
   if(W.md-W.s0>=W.sched.length)endSeason(moves);
-  return last;
+  return {phase:"B",last};
 }
 function topScorers(dv){const r=[];for(const t of W.teams)if(t.div===dv)for(const p of t.pl)if(p.g>0)r.push({p,t});return r.sort((a,b)=>b.p.g-a.p.g||a.p.id-b.p.id).slice(0,15)}
 function endSeason(moves){
@@ -292,9 +309,13 @@ function owners(players,d){
   const act=players.filter(p=>p.team!=null&&p.join<=d&&(p.left==null||p.left>d)).sort((a,b)=>a.join-b.join||(a.uid<b.uid?-1:1));
   const byTeam={};for(const p of act)if(!byTeam[p.team])byTeam[p.team]=p;return byTeam;
 }
-function canStep(players){const o=owners(players,W.md),k=Object.keys(o);if(!k.length)return false;return k.every(t=>o[t].moves&&o[t].moves[W.md])}
-function stepFrom(players){const o=owners(players,W.md),mv={};for(const t in o)mv[t]=o[t].moves[W.md];return step(mv)}
+function canStep(players){const o=owners(players,W.md),k=Object.keys(o);if(!k.length)return false;
+  if(W.pend){const need=halfNeeded();return Object.keys(need).every(t=>o[t]&&o[t].moves&&o[t].moves[W.md+"h"])}
+  return k.every(t=>o[t].moves&&o[t].moves[W.md])}
+function stepFrom(players){const o=owners(players,W.md),mv={};
+  if(W.pend){for(const t in o)if(o[t].moves&&o[t].moves[W.md+"h"])mv[t]=o[t].moves[W.md+"h"];return stepB(mv)}
+  for(const t in o)mv[t]=o[t].moves[W.md];return stepA(mv)}
 function rebuild(seed,players,limit){initWorld(seed);let n=0;while(canStep(players)&&(limit==null||n<limit)){stepFrom(players);n++}return W}
 
-G.T98E={initWorld,rebuild,canStep,stepFrom,owners,step,get W(){return W},set W(v){W=v},FORMS,CUPN,DIVN,REFP,TV,autoXI,humanXI,value,wage,ok,str,standing,topScorers,marketList,buyPrice,sellOffer,pById,fmt,cur,setHumans:h=>{W._humans=h}};
+G.T98E={initWorld,rebuild,canStep,stepFrom,owners,stepA,stepB,halfNeeded,applyMoves,bench:(m,s)=>bench(m,s),get W(){return W},set W(v){W=v},FORMS,CUPN,DIVN,REFP,TV,autoXI,humanXI,value,wage,ok,str,standing,topScorers,marketList,buyPrice,sellOffer,pById,fmt,cur,setHumans:h=>{W._humans=h}};
 })(typeof window!=="undefined"?window:globalThis);
