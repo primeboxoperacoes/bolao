@@ -118,50 +118,80 @@ function autoXI(t,form){
   for(const p of av)if(left>0&&p.p!=="G"&&xi.indexOf(p)<0){xi.push(p);left--}
   return xi;
 }
+/* completa a escalação do técnico (ex.: titular vendido ou lesionado) sem desmontar o resto */
+function fillXI(t,keep,form){
+  const fm=(FORMS.includes(form)?form:"4-4-2").split("-").map(Number),want={G:1,D:fm[0],M:fm[1],A:fm[2]};
+  let xi=[];const gk=keep.filter(p=>p.p==="G");if(gk.length)xi.push(gk[0]);
+  for(const p of keep)if(p.p!=="G"&&xi.length<11)xi.push(p);
+  const av=t.pl.filter(p=>ok(p)&&xi.indexOf(p)<0).sort((x,y)=>y.f-x.f||x.id-y.id);
+  const cnt=pp=>xi.filter(p=>p.p===pp).length;
+  if(!cnt("G")){const g=av.find(p=>p.p==="G");if(g){xi.unshift(g);av.splice(av.indexOf(g),1)}}
+  for(const pp of["D","M","A"])while(xi.length<11&&cnt(pp)<want[pp]){const q=av.find(p=>p.p===pp);if(!q)break;xi.push(q);av.splice(av.indexOf(q),1)}
+  for(const q of av.filter(p=>p.p!=="G"))if(xi.length<11)xi.push(q);
+  return xi.length>=7?xi:autoXI(t,form);
+}
 function humanXI(t,mv){
   const xi=[];for(const id of(mv&&mv.xi)||[]){const p=t.pl.find(x=>x.id===id);if(p&&ok(p)&&xi.indexOf(p)<0)xi.push(p)}
-  if(xi.length!==11||!xi.some(p=>p.p==="G"))return autoXI(t,mv&&mv.f);
-  return xi;
+  if(xi.length===11&&xi.filter(p=>p.p==="G").length===1)return xi;
+  return fillXI(t,xi,mv&&mv.f);
 }
 
-/* ---------- mercado (determinístico) ---------- */
+/* ---------- mercado (determinístico) ----------
+   Tudo é calculado sobre o estado do INÍCIO da data (antes de qualquer jogada),
+   então o que o técnico vê na tela é exatamente o que acontece na rodada. */
 function humanTeams(){return W._humans||{}}
-function marketList(){
+function humKey(){return Object.keys(humanTeams()).map(Number).sort((a,b)=>a-b).join(",")}
+function mkSnap(){
+  const hk=humKey();if(W._mk&&W._mk.md===W.md&&W._mk.h===hk)return W._mk;
   const r0=R;R=seeded(H(W.seed,"mkt",W.md));const hum=humanTeams(),all=[];
-  for(const t of W.teams)if(!hum[t.id]&&t.pl.length>18)for(const p of t.pl)all.push(p);
-  shuffle(all);const out=all.slice(0,26);
-  const cheap=all.filter(p=>value(p)<3).slice(0,10);
-  for(const p of cheap)if(out.indexOf(p)<0)out.push(p);
-  R=r0;return out.map(p=>p.id);
+  for(const t of W.teams)if(!hum[t.id])for(const p of t.pl)if(ok(p))all.push(p.id);
+  shuffle(all);const pv=id=>value(pById(id)[0]);
+  const cheap=all.filter(id=>pv(id)<3),exp=all.filter(id=>pv(id)>=3);
+  const lists={},hs=hk?hk.split(",").map(Number):[];
+  /* listas separadas por técnico: dois técnicos nunca disputam o mesmo jogador */
+  let ci=0,ei=0;for(const h of hs){const l=[];for(let k=0;k<22&&ei<exp.length;k++)l.push(exp[ei++]);for(let k=0;k<14&&ci<cheap.length;k++)l.push(cheap[ci++]);lists[h]=l}
+  const ai=W.teams.filter(t=>!hum[t.id]).map(t=>t.id);
+  R=r0;W._mk={md:W.md,h:hk,lists,ai};return W._mk;
 }
+function marketList(tid){const s=mkSnap();if(tid==null){const k=Object.keys(s.lists);tid=k[0]}return(s.lists[tid]||[]).slice()}
 function buyPrice(p){return Math.round(value(p)*1.3*100)/100}
+/* proposta de venda: depende só do jogador, da data e de quem é humano — sempre existe */
 function sellOffer(pid){
-  const[p,t]=pById(pid);if(!p)return null;const r0=R;R=seeded(H(W.seed,"sell",W.md,pid));
-  const v=value(p),hum=humanTeams();
-  const buyers=W.teams.filter(x=>x.id!==t.id&&!hum[x.id]&&x.cash>v*.8&&x.pl.length<30);
-  let res=null;if(buyers.length&&R()>=.2){const b=pick(buyers);res={buyer:b.id,price:Math.round(v*(.7+R()*.45)*100)/100}}
+  const[p,t]=pById(pid);if(!p)return null;const s=mkSnap();
+  const r0=R;R=seeded(H(W.seed,"sell",W.md,pid));
+  const v=value(p),buyers=s.ai.filter(id=>id!==t.id);
+  const res={buyer:pick(buyers),price:Math.round(v*(.75+R()*.4)*100)/100};
   R=r0;return res;
 }
 function pById(id){for(const t of W.teams)for(const p of t.pl)if(p.id===id)return[p,t];return[null,null]}
 function movePl(p,from,to,price){from.pl.splice(from.pl.indexOf(p),1);to.pl.push(p);from.cash+=price;to.cash-=price;p.yc=0}
-
-function applyMoves(tid,mv){
-  const t=team(tid);if(!mv)return;
+/* resultado de cada jogada de mercado, para mostrar ao técnico */
+function applyMoves(tid,mv,log){
+  const t=team(tid);if(!mv)return;mkSnap();
+  const L=log||{};L.sold=[];L.bought=[];L.fail=[];
   if(mv.pr>=1&&mv.pr<=500)t.price=Math.round(mv.pr);
-  for(const pid of mv.sell||[]){
-    const[p,o]=pById(pid);if(!p||o.id!==tid||t.pl.length<=16)continue;
-    const off=sellOffer(pid);if(!off)continue;const b=team(off.buyer);
-    if(b.cash<off.price*.5||b.pl.length>=30)continue;
-    movePl(p,t,b,off.price);news(tid,`Você vendeu ${p.n} ao ${b.n} por ${fmt(off.price)}.`);
+  const buys=(mv.buy||[]).filter((x,i,a)=>a.indexOf(x)===i),sells=(mv.sell||[]).filter((x,i,a)=>a.indexOf(x)===i&&buys.indexOf(x)<0);
+  for(const pid of sells){
+    const[p,o]=pById(pid);if(!p||o.id!==tid){L.fail.push(pid);continue}
+    if(t.pl.length<=14){L.fail.push(pid);news(tid,`Venda de ${p.n} cancelada (elenco mínimo).`);continue}
+    const off=sellOffer(pid),b=team(off.buyer);
+    movePl(p,t,b,off.price);L.sold.push(pid);news(tid,`Você vendeu ${p.n} ao ${b.n} por ${fmt(off.price)}.`);
+    if(b.pl.length>30){const w=b.pl.filter(x=>x!==p).sort((x,y)=>x.f-y.f||x.id-y.id)[0];b.pl.splice(b.pl.indexOf(w),1)}
   }
-  const mk=marketList();
-  for(const pid of mv.buy||[]){
-    if(mk.indexOf(pid)<0)continue;const[p,o]=pById(pid);if(!p||o.id===tid||humanTeams()[o.id])continue;
-    const price=buyPrice(p);if(t.pl.length>=30||o.pl.length<=16||t.cash-price<-5){news(tid,`Compra de ${p.n} cancelada (dinheiro ou elenco).`);continue}
-    movePl(p,o,t,price);news(tid,`Você contratou ${p.n} (${o.s}) por ${fmt(price)}.`);
+  const mk=marketList(tid);
+  for(const pid of buys){
+    const[p,o]=pById(pid);
+    if(!p||mk.indexOf(pid)<0||o.id===tid||humanTeams()[o.id]){L.fail.push(pid);if(p)news(tid,`Compra de ${p.n} cancelada (jogador indisponível).`);continue}
+    const price=buyPrice(p);if(t.pl.length>=30||t.cash-price<-5){L.fail.push(pid);news(tid,`Compra de ${p.n} cancelada (dinheiro ou elenco).`);continue}
+    movePl(p,o,t,price);L.bought.push(pid);news(tid,`Você contratou ${p.n} (${o.s}) por ${fmt(price)}.`);
   }
   if(mv.ex&&t.cash>=12){t.cash-=12;t.cap+=5000;news(tid,`Estádio ampliado para ${t.cap.toLocaleString("pt-BR")} lugares.`)}
+  return L;
 }
+/* clubes da máquina que ficaram com poucos jogadores sobem garotos da base */
+function refillAI(){const hum=humanTeams();for(const t of W.teams){if(hum[t.id])continue;
+  const need={G:2,D:5,M:5,A:3};for(const pp of "GDMA"){let c=t.pl.filter(x=>x.p===pp).length;while(c<need[pp]){t.pl.push(mkP(pp,genName(),t.lv-6+ri(-2,2),ri(17,19)));c++}}
+  while(t.pl.length<18){const pp=pick(["D","M","A"]);t.pl.push(mkP(pp,genName(),t.lv-6+ri(-2,2),ri(17,19)))}}}
 const fmt=v=>(v<0?"-":"")+"R$ "+(Math.abs(v)>=1?Math.abs(v).toFixed(1).replace(".",",")+" mi":Math.round(Math.abs(v)*1000)+" mil");
 
 /* ---------- partida ---------- */
@@ -217,7 +247,8 @@ function stepA(moves){
   W._humans={};for(const k in moves)W._humans[k]=1;
   const sd=cur();R=seeded(H(W.seed,"md",W.md));
   const tids=Object.keys(moves).map(Number).sort((a,b)=>a-b);
-  for(const tid of tids)applyMoves(tid,moves[tid]);
+  mkSnap();for(const tid of tids)applyMoves(tid,moves[tid]);
+  refillAI();
   const ms=[];
   if(sd.cup!==undefined){
     const al=W.cup.alive;for(let i=0;i+1<al.length;i+=2)ms.push(newMatch(al[i],al[i+1],"cup",moves));
@@ -317,5 +348,5 @@ function stepFrom(players){const o=owners(players,W.md),mv={};
   for(const t in o)mv[t]=o[t].moves[W.md];return stepA(mv)}
 function rebuild(seed,players,limit){initWorld(seed);let n=0;while(canStep(players)&&(limit==null||n<limit)){stepFrom(players);n++}return W}
 
-G.T98E={initWorld,rebuild,canStep,stepFrom,owners,stepA,stepB,halfNeeded,applyMoves,bench:(m,s)=>bench(m,s),get W(){return W},set W(v){W=v},FORMS,CUPN,DIVN,REFP,TV,autoXI,humanXI,value,wage,ok,str,standing,topScorers,marketList,buyPrice,sellOffer,pById,fmt,cur,setHumans:h=>{W._humans=h}};
+G.T98E={fillXI,mkSnap,initWorld,rebuild,canStep,stepFrom,owners,stepA,stepB,halfNeeded,applyMoves,bench:(m,s)=>bench(m,s),get W(){return W},set W(v){W=v},FORMS,CUPN,DIVN,REFP,TV,autoXI,humanXI,value,wage,ok,str,standing,topScorers,marketList,buyPrice,sellOffer,pById,fmt,cur,setHumans:h=>{W._humans=h}};
 })(typeof window!=="undefined"?window:globalThis);
