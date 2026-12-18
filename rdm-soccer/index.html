@@ -40,7 +40,7 @@ tr.me td{background:var(--hi);font-weight:700}
 tr.hu td{background:var(--hu)}
 tr.up td:first-child{box-shadow:inset 4px 0 var(--g)}
 tr.dn td:first-child{box-shadow:inset 4px 0 var(--r)}
-.badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border:2px solid;border-radius:7px;font:800 13px/1.1 "Barlow Condensed",sans-serif;min-width:44px;letter-spacing:.02em}
+.badge2{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:800 13px/1 "Barlow Condensed",sans-serif;vertical-align:middle}.crest{vertical-align:middle;flex:none}.badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border:2px solid;border-radius:7px;font:800 13px/1.1 "Barlow Condensed",sans-serif;min-width:44px;letter-spacing:.02em}
 .pos{display:inline-block;width:24px;text-align:center;font:800 12px/20px Inter,sans-serif;color:#fff;border-radius:6px}
 .pG{background:#c77700}.pD{background:#1d5fbf}.pM{background:#11823b}.pA{background:#c62828}
 .f{font-weight:800}.muted{color:var(--mut)}.small{font-size:13px}
@@ -86,7 +86,20 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const fm=E.fmt;
 const W=()=>E.W;
 const team=id=>E.W.teams[id];
-const badge=t=>`<span class="badge" style="background:${t.c1};color:${t.c2};border-color:${t.c1==="#ffffff"?"#000":t.c2}">${esc(t.s)}</span>`;
+/* escudo estilizado (desenho próprio, nas cores do clube) */
+function crest(t,sz){
+  const a=t.c1,b=t.c2===a?"#ffffff":t.c2,k=(t.s.charCodeAt(0)*7+t.s.charCodeAt(1)*3+(t.s.charCodeAt(2)||0))%6,id="c"+t.id+"_"+sz;
+  const P="M2 2h28v13c0 9-6.5 15-14 19C8.5 30 2 24 2 15z";
+  const pat=[``,
+    `<rect x="9" y="0" width="5" height="40" fill="${b}"/><rect x="19" y="0" width="5" height="40" fill="${b}"/>`,
+    `<path d="M-2 6 L34 30 L34 38 L-2 14z" fill="${b}"/>`,
+    `<rect x="0" y="13" width="32" height="7" fill="${b}"/>`,
+    `<rect x="16" y="0" width="16" height="40" fill="${b}"/>`,
+    `<rect x="0" y="2" width="32" height="9" fill="${b}"/>`][k];
+  const ini=t.s.slice(0,3),tc=k===0||k===2||k===3?b:a;
+  return`<svg class="crest" width="${sz}" height="${Math.round(sz*1.12)}" viewBox="0 0 32 36" aria-hidden="true"><defs><clipPath id="${id}"><path d="${P}"/></clipPath></defs><g clip-path="url(#${id})"><rect width="32" height="36" fill="${a}"/>${pat}</g>${k===0?`<text x="16" y="21" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="11" fill="${tc}">${esc(ini)}</text>`:""}<path d="${P}" fill="none" stroke="${a==="#ffffff"||a==="#fff"?"#222":b}" stroke-width="2"/><path d="${P}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".8"/></svg>`;
+}
+const badge=(t,big)=>big?crest(t,40):`<span class="badge2">${crest(t,18)}<b>${esc(t.s)}</b></span>`;
 const win=(title,body,right="")=>`<div class="win"><div class="tb"><span>${title}</span><small>${right}</small></div><div class="body">${body}</div></div>`;
 const back=`<button onclick="T.home()">◀ Voltar</button>`;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -99,7 +112,8 @@ const SPEEDS=[[650,"lenta"],[380,"normal"],[150,"rápida"],[40,"turbo"]];
 const spdName=()=>(SPEEDS.find(x=>x[0]===speed)||SPEEDS[1])[1];
 
 function myPlayer(){return PLAYERS.find(p=>p.uid===ME)}
-function myTeamId(){const p=myPlayer();if(!p||p.team==null||(p.left!=null&&p.left<=W().md))return null;const o=E.owners(PLAYERS,W().md)[p.team];return o&&o.uid===ME?p.team:null}
+function myTeamId(){const p=myPlayer();if(!p||(p.left!=null&&p.left<=W().md))return null;const o=E.owners(PLAYERS);for(const t in o)if(o[t].uid===ME)return +t;return null}
+function amJobless(){return E.jobless(PLAYERS).some(p=>p.uid===ME)}
 function my(){const id=myTeamId();return id==null?null:team(id)}
 function sig(md){return JSON.stringify(PLAYERS.map(p=>{const m={};for(const k in p.moves||{})if(parseInt(k)<md&&p.moves[k])m[k]=p.moves[k];return[p.uid,p.team,p.join,p.left,m]}))}
 function setHum(){const o=E.owners(PLAYERS,W().md),h={};for(const t in o)h[t]=1;E.setHumans(h)}
@@ -135,7 +149,7 @@ function onData(){
   if(steps>0&&["wait","home","live","half","halfwait","pass"].includes(view)&&my()){
     if(W().pend)return live(curL(),1,45);
     return live(W().last,steps===1?46:1,90)}
-  if(steps!==0||["wait","home","lobby","room"].includes(view)){if(!myPlayer())return pickScreen();return home()}
+  if(steps!==0||["wait","home","lobby","room","jobless"].includes(view)){if(!myPlayer())return pickScreen();return home()}
 }
 
 /* ===== lobby ===== */
@@ -165,10 +179,11 @@ function solo(fresh){
   ME=null;sync();if(!PLAYERS.length)return pickScreen();ME=nextLocal()||firstLocal();sync();if(PLAYERS.length>1)return passScreen();home();
 }
 function soloNew(){const seed=(Date.now()%2147483647)|0;lsSet("t98_solo",{seed,players:[]});try{for(const k of Object.keys(localStorage))if(k.startsWith("t98p_solo")||k.startsWith("t98_seen_solo")||k==="t98_names_solo")localStorage.removeItem(k)}catch(e){}solo(false)}
-function firstLocal(){const o=Object.values(E.owners(PLAYERS,W().md));return o.length?o[0].uid:PLAYERS[0]&&PLAYERS[0].uid}
-function nextLocal(){const md=W().md;const o=Object.values(E.owners(PLAYERS,md)).find(p=>!(p.moves&&p.moves[md]));return o?o.uid:null}
-function passScreen(){view="pass";const p=myPlayer(),t=my();if(!t)return home();
-  render(win("Vez de "+esc(p.coach),`<div class="sunk pad" style="text-align:center"><p style="font:800 30px/1.1 'Barlow Condensed',sans-serif;margin:6px 0">${esc(p.coach)}</p><p>${badge(t)} <b>${esc(t.n)}</b></p><p class="muted small">Passe o aparelho para ${esc(p.coach)}. Os outros técnicos não devem olhar a escalação!</p><button class="go" onclick="T.home()">Sou eu, vamos lá ▶</button></div>${rosterBox()}`))}
+function localAll(){return Object.values(E.owners(PLAYERS)).concat(E.jobless(PLAYERS))}
+function firstLocal(){const o=localAll();return o.length?o[0].uid:PLAYERS[0]&&PLAYERS[0].uid}
+function nextLocal(){const md=W().md;const o=localAll().find(p=>!(p.moves&&p.moves[md]));return o?o.uid:null}
+function passScreen(){view="pass";const p=myPlayer(),t=my();if(!p)return home();
+  render(win("Vez de "+esc(p.coach),`<div class="sunk pad" style="text-align:center"><p style="font:800 30px/1.1 'Barlow Condensed',sans-serif;margin:6px 0">${esc(p.coach)}</p><p>${t?`${badge(t)} <b>${esc(t.n)}</b>`:"<b>Sem clube</b>"}</p><p class="muted small">Passe o aparelho para ${esc(p.coach)}. Os outros técnicos não devem olhar a escalação!</p><button class="go" onclick="T.home()">Sou eu, vamos lá ▶</button></div>${rosterBox()}`))}
 function addMoreScreen(){view="add";
   const rows=PLAYERS.map(p=>`<div class="row" style="padding:6px 0">${badge(team(p.team))} <b>${esc(p.coach)}</b> <span class="muted">${esc(team(p.team).n)}</span></div>`).join("");
   render(win("Técnicos neste aparelho",`<div class="sunk pad">${rows}</div><div class="row" style="margin-top:10px">${PLAYERS.length<4?`<button onclick="T.pickScreen()">+ Adicionar outro técnico</button>`:""}<button class="go" onclick="T.startLocal()">Começar ▶</button></div><p class="small muted">Cada técnico escala o time na sua vez; quando todos confirmarem, a rodada começa.</p>`))}
@@ -200,6 +215,7 @@ function fbDb(){
 async function initDb(){
   if(!window.claude||!window.claude.use){db=fbDb();ME=localUid();DBUID=ME;user={id:async()=>ME};
     let wanted=new URLSearchParams(location.search).get("sala");
+    {const q=new URLSearchParams(location.search),eu=q.get("eu");if(wanted&&eu&&/^[A-Za-z0-9_\-]{3,60}$/.test(eu)){lsSet("rdm_uid_"+wanted,eu);try{history.replaceState(null,"",location.pathname+"?sala="+encodeURIComponent(wanted))}catch(e){}}}
     db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));if(wanted&&ROOMS.some(r=>r.code===wanted)&&view==="lobby"){const w=wanted;wanted=null;return openRoom(w)}if(view==="lobby")lobby()},()=>{dbState="off";db=null;if(view==="lobby")lobby()});
     if(view==="lobby")lobby();return}
   const tm=setTimeout(()=>{if(!db){dbState="off";if(view==="lobby")lobby()}},10000);
@@ -220,7 +236,7 @@ async function createRoom(){
 }
 async function openRoom(code,given){
   const r=given||(ROOMS||[]).find(x=>x.code===code);if(!r)return;
-  MODE="room";ME=DBUID;ROOM=r;PLAYERS=[];LASTSIG="";E.W=null;REAL=null;P=null;view="room";
+  MODE="room";ME=(!window.claude&&lsGet("rdm_uid_"+r.code))||DBUID;ROOM=r;PLAYERS=[];LASTSIG="";E.W=null;REAL=null;P=null;view="room";
   render(win("Sala "+esc(r.name),"Carregando jogadores…"));
   if(unsubP)unsubP();
   unsubP=db.collection(`rooms/${code}/players`).onSnapshot(s=>{
@@ -229,12 +245,29 @@ async function openRoom(code,given){
 }
 
 /* ===== escolher clube ===== */
+/* ===== continuar em outro aparelho (versão sem conta) ===== */
+const CANMOVE=()=>MODE==="room"&&!window.claude;
+function pin(uid){let h=7;for(const c of String(uid))h=(h*31+c.charCodeAt(0))%1000003;return String(1000+h%9000)}
+function myLink(){return location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code)+"&eu="+encodeURIComponent(ME)}
+function deviceScreen(){modal("📱 Jogar em outro aparelho",`<p>Para continuar com o <b>mesmo técnico e o mesmo time</b> em outro celular ou computador, abra este link lá:</p>
+  <div class="sunk pad small" style="word-break:break-all">${esc(myLink())}</div>
+  <div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyMe()">Copiar link</button><span id="cpme" class="small ok"></span></div>
+  <p style="margin-top:10px">Ou, no outro aparelho, entre na sala, toque em <b>“Já tenho time nesta sala”</b> e use o código:</p>
+  <p style="font:800 34px/1 'Barlow Condensed',sans-serif;letter-spacing:.15em;text-align:center;margin:6px 0">${pin(ME)}</p>
+  <p class="small muted">Não passe o link nem o código para os outros técnicos: quem tiver, controla o seu time.</p><div class="row"><button onclick="T.close()">Fechar</button></div>`)}
+function resumeScreen(){const ow=E.owners(PLAYERS),o=Object.entries(ow).map(([t,p])=>Object.assign({},p,{_t:+t})).concat(E.jobless(PLAYERS).map(p=>Object.assign({},p,{_t:null})));
+  modal("Já tenho time nesta sala",o.length?`<p>Quem é você?</p><label>Técnico <select id="rsu">${o.map(p=>`<option value="${esc(p.uid)}">${esc(p.coach)} — ${p._t==null?"sem clube":esc(team(p._t).n)}</option>`).join("")}</select></label>
+  <p><label>Código de 4 dígitos <input id="rsp" inputmode="numeric" maxlength="4" style="width:90px"></label></p><p class="small muted">O código aparece no aparelho antigo, no botão “📱 Outro aparelho”.</p>
+  <div class="row"><button onclick="T.doResume()">Continuar</button><button onclick="T.close()">Cancelar</button></div>`:`<p>Ninguém tem time nesta sala ainda.</p><div class="row"><button onclick="T.close()">Fechar</button></div>`)}
+function becomeUid(uid){lsSet("rdm_uid_"+ROOM.code,uid);ME=uid;P=null;LASTSIG="";close();sync();home()}
+function doResume(){const uid=$("rsu").value,c=($("rsp").value||"").trim();if(c!==pin(uid))return msg("Código errado. Veja o código no aparelho antigo, no botão “📱 Outro aparelho”.");becomeUid(uid)}
 function pickScreen(){
   view="pick";const taken=E.owners(PLAYERS,W().md);
   const list=W().teams.filter(t=>t.div===2).sort((a,b)=>a.n.localeCompare(b.n)).map(t=>{const o=taken[t.id];
-    return`<button style="text-align:left;display:flex;gap:6px;align-items:center" ${o?"disabled":""} onclick="T.pickTeam(${t.id})">${badge(t)}<span>${esc(t.n)}${o?`<br><span class="small">${esc(o.coach)}</span>`:""}</span><span class="muted" style="margin-left:auto">${E.str(t).toFixed(0)}</span></button>`}).join("");
+    return`<button style="text-align:left;display:flex;gap:6px;align-items:center" ${o?"disabled":""} onclick="T.pickTeam(${t.id})">${crest(t,26)}<span>${esc(t.n)}${o?`<br><span class="small">${esc(o.coach)}</span>`:""}</span><span class="muted" style="margin-left:auto">${E.str(t).toFixed(0)}</span></button>`}).join("");
   render(win(`${esc(ROOM.name)} — escolha seu clube`,`<div class="row" style="margin-bottom:8px">${MODE==="room"?`<button onclick="T.lobby()">◀ Salas</button>`:PLAYERS.length?`<button onclick="T.addMore()">◀ Voltar</button>`:`<button onclick="T.lobby()">◀ Início</button>`}<label>Nome do técnico: <input id="coach" maxlength="24" value="${esc(lsGet("t98_coach")||"")}"></label></div>
   <p>Todos começam na <b>Série C</b>. Número = força média do elenco.${MODE==="room"&&W().md>0?` <br><span class="muted">O jogo já está na ${W().md+1}ª data; você entra a partir dela.</span>`:""}</p>
+  ${CANMOVE()&&PLAYERS.length?`<div class="sunk pad" style="margin-bottom:8px">Já joga nesta sala em outro aparelho? <button class="sm" onclick="T.resume()">Já tenho time nesta sala</button></div>`:""}
   <div class="grid">${list}</div>`));
 }
 async function pickTeam(id){
@@ -257,29 +290,52 @@ function nextInfo(t){
 function rosterBox(){
   if(MODE!=="room"&&PLAYERS.length<2)return"";
   const o=E.owners(PLAYERS,W().md),md=W().md,isOwner=MODE==="room"&&ROOM.owner===ME;
-  const rows=Object.values(o).map(p=>{const rd=p.moves&&p.moves[md];return`<tr><td>${badge(team(p.team))}</td><td>${esc(p.coach)}${p.uid===ME&&MODE==="room"?" (você)":""}</td><td>${rd?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ escalando</span>'}</td><td>${isOwner&&p.uid!==ME&&!rd?`<button class="sm" onclick="T.kick('${esc(p.uid)}')">Virar CPU</button>`:""}</td></tr>`}).join("");
+  const jl=E.jobless(PLAYERS).map(p=>`<tr><td>—</td><td>${esc(p.coach)}${p.uid===ME&&MODE==="room"?" (você)":""} <span class="small muted">sem clube</span></td><td>${p.moves&&p.moves[md]?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ decidindo</span>'}</td><td></td></tr>`).join("");
+  const rows=Object.entries(o).map(([tid,p])=>{const rd=p.moves&&p.moves[md];return`<tr><td>${badge(team(+tid))}</td><td>${esc(p.coach)}${p.uid===ME&&MODE==="room"?" (você)":""}</td><td>${rd?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ escalando</span>'}</td><td>${isOwner&&p.uid!==ME&&!rd?`<button class="sm" onclick="T.kick('${esc(p.uid)}')">Virar CPU</button>`:""}</td></tr>`}).join("");
   const inv=MODE==="room"&&!window.claude?location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code):"";
-  return`${inv?`<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>`:""}<h2>${MODE==="room"?"Jogadores na sala "+esc(ROOM.code):"Técnicos"}</h2><div class="sunk scroll"><table>${rows}</table></div><p class="small muted">A rodada começa quando todos estiverem prontos.${isOwner?" Como criador da sala, você pode passar para o computador quem sumiu.":""}</p>`;
+  return`${inv?`<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>`:""}<h2>${MODE==="room"?"Jogadores na sala "+esc(ROOM.code):"Técnicos"}</h2><div class="sunk scroll"><table>${rows}${jl}</table></div><p class="small muted">A rodada começa quando todos estiverem prontos.${isOwner?" Como criador da sala, você pode passar para o computador quem sumiu.":""}</p>`;
 }
 function home(){
   view="home";
   const t=my();
-  if(!t){if(!myPlayer())return pickScreen();return render(win(esc(ROOM.name),`<p>Seu clube agora é controlado pelo computador.</p><button onclick="T.lobby()">◀ Início</button>${rosterBox()}`))}
+  if(!t){if(!myPlayer())return pickScreen();if(amJobless()&&!W().pend)return joblessScreen();return render(win(esc(ROOM.name),`<p>${amJobless()?"Aguardando o fim da rodada…":"Seu clube agora é controlado pelo computador."}</p><button onclick="T.lobby()">◀ Início</button>${rosterBox()}`))}
   const sm=W().summary;if(sm&&lsGet("t98_seen_"+ROOM.code+ME)!==sm.season)return seasonScreen();
   if(W().pend){if(needHalf())return halfScreen();return halfWait()}
   const ready=myPlayer().moves&&myPlayer().moves[W().md];
   if(ready&&MODE==="room")return waitScreen();
   const st=E.standing(t.div),pos=st.findIndex(x=>x.id===t.id)+1,pd=pending(),pv=preview();
-  const nws=W().news.filter(n=>n.t===-1||n.t===t.id).slice(0,25);
+  const nws=W().news.filter(n=>n.t===-1||n.t===t.id||n.t===-2&&n.u===ME).slice(0,25);
   const btn=(f,l)=>`<button onclick="T.${f}()">${l}</button>`;
   render(win(`Técnico ${esc(myPlayer().coach)}`,`
-  <div class="kpi" style="margin-bottom:10px"><div class="row" style="flex:1 1 200px">${badge(t)} <b style="font:800 24px/1 'Barlow Condensed',sans-serif">${esc(t.n)}</b></div><div class="k"><b>${pos}º</b><span>${E.DIVN[t.div]}</span></div><div class="k"><b>${fm(t.cash)}</b><span>Caixa</span></div></div>
+  <div class="kpi" style="margin-bottom:10px"><div class="row" style="flex:1 1 200px">${badge(t,1)} <b style="font:800 24px/1 'Barlow Condensed',sans-serif">${esc(t.n)}</b></div><div class="k"><b>${pos}º</b><span>${E.DIVN[t.div]}</span></div><div class="k"><b>${fm(t.cash)}</b><span>Caixa</span></div></div>
   <div class="sunk pad" style="margin-bottom:8px"><b>Próximo:</b> ${esc(nextInfo(t))}<br><span class="muted small">Temporada ${W().season} · data ${W().md-W().s0+1} de ${W().sched.length} · esquema ${esc(pd.f)}${pd.buy.length||pd.sell.length?` · nesta data: ${pd.buy.length} contratação(ões), ${pd.sell.length} venda(s)`:""}</span></div>
-  <div class="grid"><button class="go" onclick="T.confirm()">${MODE==="room"?"Pronto! Avançar rodada":PLAYERS.length>1?"Pronto! Passar a vez":"Jogar rodada"}</button>${btn("squad","Elenco e escalação")}${btn("table","Classificação")}${btn("results","Resultados")}${btn("cup","Copa")}${btn("market","Mercado")}${btn("finance","Finanças")}${btn("scorers","Artilharia")}<button onclick="T.lobby()">Sair</button></div>
+  <div class="grid"><button class="go" onclick="T.confirm()">${MODE==="room"?"Pronto! Avançar rodada":PLAYERS.length>1?"Pronto! Passar a vez":"Jogar rodada"}</button>${btn("squad","Elenco e escalação")}${btn("table","Classificação")}${btn("results","Resultados")}${btn("cup","Copa")}${btn("market","Mercado")}${btn("finance","Finanças")}${btn("scorers","Artilharia")}${CANMOVE()?`<button onclick="T.device()">📱 Outro aparelho</button>`:""}<button onclick="T.lobby()">Sair</button></div>
+  ${boardBox(t)}
   ${rosterBox()}
   <h2>Notícias</h2><div class="sunk news pad" style="max-height:240px;overflow:auto">${nws.map(n=>`<div>${esc(n.s)}</div>`).join("")||"<div>Bem-vindo! Monte o time e confirme para começar.</div>"}</div>
   ${honors(t)}`,`${W().season}`));
 }
+/* ===== diretoria, convites e desemprego ===== */
+function myOffers(){const md=W().md,hid=lsGet("t98_hideoff_"+(ROOM&&ROOM.code)+ME)||[],o=E.owners(PLAYERS);return((W().offers||{})[ME]||[]).filter(x=>x.until>=md&&!o[x.t]&&!hid.includes(x.t+":"+x.until))}
+function confOf(){const c=(W().conf||{})[ME];return c==null?60:c}
+function boardBox(t){const c=confOf(),col=c>=60?"#16a34a":c>=30?"#eab308":"#dc2626",of=myOffers();
+  return`<div class="sunk pad" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>Diretoria</b><span class="small">confiança <b>${c}%</b></span></div>
+  <div style="height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0"><div style="height:100%;width:${c}%;background:${col}"></div></div>
+  <span class="small muted">${c>=75?"A diretoria está muito satisfeita. Bons resultados atraem convites de clubes maiores.":c>=40?"Situação estável. Vitórias aumentam a confiança, derrotas diminuem.":c>=20?"⚠️ Pressão! Mais derrotas e você pode ser demitido.":"🔥 Cargo por um fio: a próxima derrota pode custar o emprego."}</span>
+  ${of.map(x=>{const nt=team(x.t);return`<div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(127,127,127,.25)">📨 ${badge(nt)} <b>${esc(nt.n)}</b> <span class="small muted">${E.DIVN[nt.div]} · força ${E.str(nt).toFixed(0)} · caixa ${fm(nt.cash)}</span><button class="sm" onclick="T.takeJob(${x.t})">Aceitar</button><button class="sm" onclick="T.hideJob(${x.t},${x.until})">Recusar</button></div>`}).join("")}</div>`}
+function joblessScreen(){view="jobless";const of=myOffers(),md=W().md,done=myPlayer().moves&&myPlayer().moves[md];
+  const nws=W().news.filter(n=>n.t===-1||n.t===-2&&n.u===ME).slice(0,12);
+  render(win(`Técnico ${esc(myPlayer().coach)} — sem clube`,`<div class="sunk pad"><p>Você está <b>desempregado</b>. Escolha um dos convites ou aguarde: novos clubes podem chamar você a cada rodada.</p>
+  ${of.length?of.map(x=>{const nt=team(x.t);return`<div class="row" style="padding:6px 0">${badge(nt)} <b>${esc(nt.n)}</b> <span class="small muted">${E.DIVN[nt.div]} · força ${E.str(nt).toFixed(0)}</span><button class="sm" onclick="T.takeJob(${x.t})">Aceitar</button></div>`}).join(""):`<p class="muted">Nenhum convite por enquanto.</p>`}
+  <div class="row" style="margin-top:8px">${done?`<span class="ok">✅ Você já decidiu nesta rodada.</span>`:`<button class="go" onclick="T.waitJob()">Aguardar próxima rodada ▶</button>`}<button onclick="T.table()">Classificação</button><button onclick="T.lobby()">Sair</button></div></div>
+  ${rosterBox()}<h2>Notícias</h2><div class="sunk news pad">${nws.map(n=>`<div>${esc(n.s)}</div>`).join("")}</div>`));}
+async function sendMove(mv){const md=W().md;
+  if(MODE==="solo"){myPlayer().moves[md]=mv;soloSave();const nx=nextLocal();if(nx){ME=nx;sync();return passScreen()}
+    const n=sync();ME=firstLocalPlaying();makePreview();return W().pend?live(curL(),1,45):n>0?live(W().last,1,90):home()}
+  try{view="wait";await db.doc(`rooms/${ROOM.code}/players/${ME}`).update({moves:{[md]:mv}})}catch(e){view="home";return msg("Não foi possível enviar. Tente de novo.")}
+  if(view==="wait")my()?waitScreen():joblessScreen()}
+function takeJob(tid){const nt=team(tid);modal("Aceitar convite?",`<p>Você vai deixar ${my()?`o <b>${esc(my().n)}</b>`:"a vida de desempregado"} e assumir o ${badge(nt)} <b>${esc(nt.n)}</b> (${E.DIVN[nt.div]}).</p><p class="small muted">A troca vale a partir desta data; nela, o novo time joga com escalação automática.</p><div class="row"><button onclick="T.close();T.doTakeJob(${tid})">✅ Aceitar</button><button onclick="T.close()">Cancelar</button></div>`)}
+function hideJob(t,u){const k="t98_hideoff_"+ROOM.code+ME,h=lsGet(k)||[];h.push(t+":"+u);lsSet(k,h);home()}
 function honors(t){const h=W().honors.filter(x=>x.team===t.id);return h.length?`<p>🏆 Títulos: ${h.map(x=>esc(x.comp+" "+x.season)).join(", ")}</p>`:""}
 function preview(){return my().cash}
 
@@ -482,7 +538,7 @@ function close(){const m=$("mdl");if(m)m.remove()}
 function msg(s){modal("Aviso",`<p>${esc(s)}</p><button onclick="T.close()">OK</button>`)}
 
 
-window.T={toHalf,hsGo,hsAdd:()=>{const o=+$("hso").value,i=+$("hsi").value;if(o&&i)HSUB.push([o,i]);halfScreen()},hsDel:i=>{HSUB.splice(i,1);halfScreen()},copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},ma:()=>{mktA=!mktA;market()},
+window.T={takeJob,hideJob,doTakeJob:t=>sendMove({job:t}),waitJob:()=>sendMove({wait:1}),device:deviceScreen,resume:resumeScreen,doResume,copyMe:()=>{(navigator.clipboard?navigator.clipboard.writeText(myLink()):Promise.reject()).then(()=>{$("cpme").textContent="Copiado!"}).catch(()=>{$("cpme").textContent="Copie o link acima"})},toHalf,hsGo,hsAdd:()=>{const o=+$("hso").value,i=+$("hsi").value;if(o&&i)HSUB.push([o,i]);halfScreen()},hsDel:i=>{HSUB.splice(i,1);halfScreen()},copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},ma:()=>{mktA=!mktA;market()},
   table,results,cup,scorers,finance,setPrice,expand,spd,skip:()=>window.__live&&window.__live.skip(),seenSeason,close,
   setForm:f=>{const pd=pending();pd.f=f;pd.xi=E.autoXI(my(),f).map(p=>p.id);saveP();squad()},auto:()=>{const pd=pending();pd.xi=E.autoXI(my(),pd.f).map(p=>p.id);saveP();squad()}};
 lobby();initDb();

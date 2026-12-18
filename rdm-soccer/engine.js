@@ -79,7 +79,7 @@ function buildTeam(d,div){
   W.teams.push(t);
 }
 function initWorld(seed){
-  W={seed,nid:1,season:2027,teams:[],md:0,news:[],honors:[],last:null};
+  W={seed,nid:1,season:2027,teams:[],md:0,news:[],honors:[],last:null,job:{},conf:{},offers:{}};
   R=seeded(98); // elencos iguais em todas as salas
   for(const d of SA)buildTeam(d,0);for(const d of SB)buildTeam(d,1);for(const d of SC)buildTeam(d,2);
   startSeason();
@@ -304,6 +304,7 @@ function stepB(half){
   if(R()<.35){const cands=W.teams.filter(x=>!hum[x.id]&&x.cash>8&&x.pl.length<28);if(cands.length){const t=pick(cands);
     const pool=W.teams.filter(x=>x.id!==t.id&&!hum[x.id]&&x.pl.length>20);if(pool.length){const from=pick(pool),p=pick(from.pl),v=value(p);
       if(p.f>str(t)-2&&t.cash>v*1.3){movePl(p,from,t,v*1.1);news(-1,`💸 ${t.n} contrata ${p.n} (${from.s}) por ${fmt(v*1.1)}`)}}}}
+  jobsAfter(ms,sd);
   W.md++;
   const last={md:W.md-1,cup:sd.cup,c:sd.c,ab:sd.ab,ms:ms.map(m=>({h:m.h,a:m.a,comp:m.comp,sc:m.sc,pen:m.pen,ev:m.ev}))};
   W.last=last;
@@ -321,6 +322,7 @@ function endSeason(moves){
   const aDown=st[0].slice(-4).map(x=>x.id),bUp=st[1].slice(0,4).map(x=>x.id),bDown=st[1].slice(-4).map(x=>x.id),cUp=st[2].slice(0,4).map(x=>x.id);
   for(const id of aDown)team(id).div=1;for(const id of bUp)team(id).div=0;for(const id of bDown)team(id).div=2;for(const id of cUp)team(id).div=1;
   sum.up=bUp.concat(cUp);sum.down=aDown.concat(bDown);
+  for(const u in (W.job||{})){const t=W.job[u];if(t==null)continue;if(sum.up.indexOf(t)>=0)W.conf[u]=Math.min(100,(W.conf[u]||60)+25);else if(sum.down.indexOf(t)>=0){W.conf[u]=Math.max(0,(W.conf[u]||60)-30)}else if(sum.final[0][0]===t||sum.champ.indexOf(t)>=0)W.conf[u]=100}
   for(const id in moves){const tid=+id,t=team(tid),dv=sum.final.findIndex(l=>l.indexOf(tid)>=0),pos=sum.final[dv].indexOf(tid)+1;
     news(tid,`Fim de ${W.season}: ${pos}º lugar na ${DIVN[dv]}.${bUp.concat(cUp).indexOf(tid)>=0?" ⬆ ACESSO!":""}${aDown.concat(bDown).indexOf(tid)>=0?" ⬇ Rebaixado.":""}`)}
   for(const tm of W.teams){
@@ -336,17 +338,72 @@ function endSeason(moves){
 
 /* ---------- reconstrução a partir das jogadas ----------
    players: [{uid,coach,team,join,left,moves:{md:jogada}}] */
-function owners(players,d){
-  const act=players.filter(p=>p.team!=null&&p.join<=d&&(p.left==null||p.left>d)).sort((a,b)=>a.join-b.join||(a.uid<b.uid?-1:1));
-  const byTeam={};for(const p of act)if(!byTeam[p.team])byTeam[p.team]=p;return byTeam;
+function active(players){const d=W.md;return players.filter(p=>p.join<=d&&(p.left==null||p.left>d)).sort((a,b)=>a.join-b.join||(a.uid<b.uid?-1:1))}
+/* quem comanda cada clube agora: emprego atual (W.job) ou o clube escolhido ao entrar */
+function owners(players){
+  const act=active(players),byTeam={};W.job=W.job||{};
+  for(const p of act)if(p.uid in W.job){const t=W.job[p.uid];if(t!=null&&!byTeam[t])byTeam[t]=p}
+  for(const p of act)if(!(p.uid in W.job)&&p.team!=null&&!byTeam[p.team])byTeam[p.team]=p;
+  return byTeam;
 }
-function canStep(players){const o=owners(players,W.md),k=Object.keys(o);if(!k.length)return false;
-  if(W.pend){const need=halfNeeded();return Object.keys(need).every(t=>o[t]&&o[t].moves&&o[t].moves[W.md+"h"])}
-  return k.every(t=>o[t].moves&&o[t].moves[W.md])}
-function stepFrom(players){const o=owners(players,W.md),mv={};
-  if(W.pend){for(const t in o)if(o[t].moves&&o[t].moves[W.md+"h"])mv[t]=o[t].moves[W.md+"h"];return stepB(mv)}
-  for(const t in o)mv[t]=o[t].moves[W.md];return stepA(mv)}
+/* técnicos ativos sem clube (demitidos ou que entraram num clube já ocupado) */
+function jobless(players){const o=owners(players),has={};for(const t in o)has[o[t].uid]=1;return active(players).filter(p=>!has[p.uid])}
+function canStep(players){const o=owners(players),k=Object.keys(o);if(!k.length&&!jobless(players).length)return false;
+  if(W.pend){const need=halfNeeded();return Object.keys(need).every(t=>!o[t]||(o[t].moves&&o[t].moves[W.md+"h"]))}
+  return k.every(t=>o[t].moves&&o[t].moves[W.md])&&jobless(players).every(p=>p.moves&&p.moves[W.md])}
+function stepFrom(players){
+  if(W.pend){const o=owners(players),mv={};for(const t in o)if(o[t].moves&&o[t].moves[W.md+"h"])mv[t]=o[t].moves[W.md+"h"];return stepB(mv)}
+  const md=W.md,o=owners(players),act=active(players);W.conf=W.conf||{};W.offers=W.offers||{};
+  for(const t in o){const p=o[t];if(!(p.uid in W.job)){W.job[p.uid]=+t;W.conf[p.uid]=60}}
+  for(const p of act)if(!(p.uid in W.job))W.job[p.uid]=null;
+  /* aceitar convites */
+  const hum={};for(const p of act)if(W.job[p.uid]!=null)hum[W.job[p.uid]]=p.uid;
+  const moved={};
+  for(const p of act){const mv=p.moves&&p.moves[md];if(!mv||mv.job==null)continue;const nt=+mv.job;
+    const off=(W.offers[p.uid]||[]).find(x=>x.t===nt&&x.until>=md);if(!off||hum[nt]!==undefined||!team(nt))continue;
+    const old=W.job[p.uid];if(old!=null){delete hum[old];news(old,`👋 ${p.coach} deixou o comando do ${team(old).n}.`)}
+    W.job[p.uid]=nt;hum[nt]=p.uid;W.conf[p.uid]=60;(W.since=W.since||{})[p.uid]=md;W.offers[p.uid]=[];moved[p.uid]=1;
+    jnews(p.uid,`🤝 ${p.coach} é o novo técnico do ${team(nt).n} (${DIVN[team(nt).div]})!`);news(-1,`🤝 ${p.coach} assume o ${team(nt).n}.`)}
+  const mv={};W.uidT={};W.coachN={};
+  for(const t in hum){const uid=hum[t],p=act.find(x=>x.uid===uid);W.uidT[t]=uid;W.coachN[uid]=p.coach;const m=p.moves&&p.moves[md];
+    mv[t]=moved[uid]||!m||m.job!=null&&!m.xi?{f:"4-4-2"}:m}
+  return stepA(mv);
+}
+function jnews(uid,s){W.news.unshift({t:-2,u:uid,s,md:W.md});if(W.news.length>80)W.news.length=80}
+/* diretoria: confiança, demissões e convites (fim de cada data) */
+function jobsAfter(ms,sd){
+  if(!W.uidT)return;const r0=R;R=seeded(H(W.seed,"jobs",W.md));
+  const hum={};for(const u in W.job)if(W.job[u]!=null)hum[W.job[u]]=u;
+  const expRank=t=>W.teams.filter(x=>x.div===t.div).sort((a,b)=>str(b)-str(a)||a.id-b.id).indexOf(t);
+  for(const u in W.job){
+    const tid=W.job[u];W.offers[u]=(W.offers[u]||[]).filter(x=>x.until>=W.md+1&&hum[x.t]===undefined);
+    const nm=(W.coachN&&W.coachN[u])||"Técnico";
+    if(tid==null){
+      /* desempregado: clubes da máquina, mais fracos, oferecem emprego */
+      if(W.offers[u].length<3){const pool=W.teams.filter(t=>hum[t.id]===undefined&&t.div===2&&!W.offers[u].some(x=>x.t===t.id)).sort((a,b)=>str(a)-str(b)||a.id-b.id).slice(0,14);
+        const n=Math.min(3-W.offers[u].length,R()<.5?2:1);for(let i=0;i<n&&pool.length;i++){const t=pool.splice(Math.floor(R()*pool.length),1)[0];W.offers[u].push({t:t.id,until:W.md+3});jnews(u,`📨 O ${t.n} quer contratar você.`)}}
+      continue}
+    const t=team(tid);let c=W.conf[u]??60;
+    const m=ms.find(x=>x.h===tid||x.a===tid);
+    if(m){const s=m.h===tid?0:1,gf=m.sc[s],ga=m.sc[1-s];
+      if(m.comp==="cup"){if(winner(m)!==tid)c-=3;else c+=3}else c+=gf>ga?5:gf===ga?1:-4;}
+    const st=standing(t.div),pos=st.findIndex(x=>x.id===tid),J=W.tab[tid].J,n=st.length,er=expRank(t);
+    if(J>=5){if(pos>=n-4)c-=2;else if(pos<4)c+=2;c+=Math.max(-2,Math.min(2,Math.round((er-pos)/5)))}
+    c=Math.max(0,Math.min(100,c));W.conf[u]=c;
+    W.since=W.since||{};if(W.since[u]==null)W.since[u]=W.md;
+    if(c<=10&&J>=6&&W.md-W.since[u]>=6){W.job[u]=null;W.conf[u]=50;W.offers[u]=[];delete hum[tid];
+      jnews(u,`🔥 ${nm} foi DEMITIDO do ${t.n}. A diretoria perdeu a confiança.`);news(-1,`🔥 ${t.n} demite o técnico ${nm}.`);continue}
+    if(c<=25&&m)jnews(u,`⚠️ A diretoria do ${t.n} está insatisfeita (confiança ${c}%).`);
+    /* convites para quem vai bem */
+    if(J>=8&&W.md-W.since[u]>=12&&c>=72&&(pos<4||er-pos>=4)&&W.offers[u].length<2&&R()<.15){
+      const my=str(t),up=t.div>0?W.teams.filter(x=>x.div===t.div-1).sort((a,b)=>str(a)-str(b)||a.id-b.id).slice(0,10):[];
+      const best=W.teams.filter(x=>hum[x.id]===undefined&&!W.offers[u].some(o=>o.t===x.id)&&((x.div===t.div&&str(x)>my+1.5)||(pos<4&&up.indexOf(x)>=0)));
+      if(best.length){const x=best[Math.floor(R()*best.length)];W.offers[u].push({t:x.id,until:W.md+3});
+        jnews(u,`📨 Convite! O ${x.n} (${DIVN[x.div]}) quer ${nm} como técnico. Vale até a data ${W.md+3-W.s0+1}.`)}}
+  }
+  R=r0;
+}
 function rebuild(seed,players,limit){initWorld(seed);let n=0;while(canStep(players)&&(limit==null||n<limit)){stepFrom(players);n++}return W}
 
-G.T98E={fillXI,mkSnap,initWorld,rebuild,canStep,stepFrom,owners,stepA,stepB,halfNeeded,applyMoves,bench:(m,s)=>bench(m,s),get W(){return W},set W(v){W=v},FORMS,CUPN,DIVN,REFP,TV,autoXI,humanXI,value,wage,ok,str,standing,topScorers,marketList,buyPrice,sellOffer,pById,fmt,cur,setHumans:h=>{W._humans=h}};
+G.T98E={jobless,active,fillXI,mkSnap,initWorld,rebuild,canStep,stepFrom,owners,stepA,stepB,halfNeeded,applyMoves,bench:(m,s)=>bench(m,s),get W(){return W},set W(v){W=v},FORMS,CUPN,DIVN,REFP,TV,autoXI,humanXI,value,wage,ok,str,standing,topScorers,marketList,buyPrice,sellOffer,pById,fmt,cur,setHumans:h=>{W._humans=h}};
 })(typeof window!=="undefined"?window:globalThis);
