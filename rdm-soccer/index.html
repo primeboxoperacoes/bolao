@@ -134,7 +134,7 @@ function lobby(){
   <div class="sunk pad">
    ${db?`<div class="row"><input id="rn" placeholder="Nome da sala" maxlength="30" style="flex:1"><button class="go" onclick="T.createRoom()">Criar sala</button></div>
    <h2>Salas existentes</h2><div class="grid">${rooms||'<span class="muted">Nenhuma sala ainda. Crie a primeira!</span>'}</div>`
-   :`<p class="muted">${dbState==="conectando"?"Conectando ao servidor da página…":"O multijogador online (cada um no seu celular) funciona só pelo link do jogo no Claude. Aqui você joga sozinho ou com até 4 técnicos neste aparelho."}</p>`}
+   :`<p class="muted">${dbState==="conectando"?"Conectando ao servidor da página…":"Não foi possível conectar ao servidor das salas. Confira a internet e recarregue a página. Você ainda pode jogar neste aparelho."}</p>`}
   </div>
   <h2>Neste aparelho (sem conta)</h2>
   <p class="small muted" style="margin-top:0">De 1 a 4 técnicos no mesmo celular, tablet ou computador, revezando a vez — como no Elifoot.</p>
@@ -162,8 +162,32 @@ function startLocal(){ME=nextLocal()||firstLocal();sync();PLAYERS.length>1?passS
 function soloSave(){lsSet("t98_solo",{seed:ROOM.seed,players:PLAYERS})}
 
 /* ===== salas (db) ===== */
+
+/* ===== servidor Firebase (fora do Claude) ===== */
+const FB="https://rdm-soccer-default-rtdb.firebaseio.com";
+function localUid(){const q=new URLSearchParams(location.search).get("u");if(q&&/^[a-z0-9]{3,20}$/i.test(q))return q;let u=lsGet("rdm_uid");if(!u){u="u"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);lsSet("rdm_uid",u)}return u}
+function fbDb(){
+  const req=async(path,method,body)=>{const r=await fetch(FB+"/"+path+".json",{method:method||"GET",body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw{code:"unavailable",message:"HTTP "+r.status};return r.json()};
+  const listen=(path,cb,err)=>{let t=null,dead=false,es=null;
+    const pull=async()=>{try{const v=await req(path);const docs=Object.entries(v||{}).filter(([,d])=>d&&typeof d==="object").map(([id,d])=>({id,data:()=>d}));cb({docs,metadata:{fromCache:false}})}catch(e){}};
+    const kick=()=>{clearTimeout(t);t=setTimeout(pull,250)};
+    try{es=new EventSource(FB+"/"+path+".json");es.addEventListener("put",kick);es.addEventListener("patch",kick);es.onerror=()=>{}}catch(e){}
+    pull();const iv=setInterval(pull,20000);
+    return()=>{dead=true;clearInterval(iv);es&&es.close()}};
+  const docPath=p=>{const s=p.split("/");if(s.length===2&&s[0]==="rooms")return["roomlist/"+s[1],"rooms/"+s[1]+"/meta"];return[p]};
+  return{
+    collection:path=>({onSnapshot:(cb,err)=>path==="rooms"?listen("roomlist",cb,err):listen(path,cb,err)}),
+    doc:path=>({
+      set:async data=>{for(const p of docPath(path))await req(p,"PUT",data)},
+      update:async data=>{const flat={};for(const k in data){const v=data[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&k==="moves"){for(const kk in v)flat["moves/"+kk]=v[kk]}else flat[k]=v}await req(docPath(path)[0],"PATCH",flat)},
+      get:async()=>{const v=await req(docPath(path)[0]);return{exists:v!=null,data:()=>v}}
+    })};
+}
 async function initDb(){
-  if(!window.claude||!window.claude.use){dbState="off";if(view==="lobby")lobby();return}
+  if(!window.claude||!window.claude.use){db=fbDb();ME=localUid();user={id:async()=>ME};
+    let wanted=new URLSearchParams(location.search).get("sala");
+    db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));if(wanted&&ROOMS.some(r=>r.code===wanted)&&view==="lobby"){const w=wanted;wanted=null;return openRoom(w)}if(view==="lobby")lobby()},()=>{dbState="off";db=null;if(view==="lobby")lobby()});
+    if(view==="lobby")lobby();return}
   const tm=setTimeout(()=>{if(!db){dbState="off";if(view==="lobby")lobby()}},10000);
   try{db=await window.claude?.use?.("db");user=await window.claude?.use?.("user")}catch(e){db=null}
   clearTimeout(tm);
@@ -220,7 +244,8 @@ function rosterBox(){
   if(MODE!=="room"&&PLAYERS.length<2)return"";
   const o=E.owners(PLAYERS,W().md),md=W().md,isOwner=MODE==="room"&&ROOM.owner===ME;
   const rows=Object.values(o).map(p=>{const rd=p.moves&&p.moves[md];return`<tr><td>${badge(team(p.team))}</td><td>${esc(p.coach)}${p.uid===ME&&MODE==="room"?" (você)":""}</td><td>${rd?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ escalando</span>'}</td><td>${isOwner&&p.uid!==ME&&!rd?`<button class="sm" onclick="T.kick('${esc(p.uid)}')">Virar CPU</button>`:""}</td></tr>`}).join("");
-  return`<h2>${MODE==="room"?"Jogadores na sala "+esc(ROOM.code):"Técnicos"}</h2><div class="sunk scroll"><table>${rows}</table></div><p class="small muted">A rodada começa quando todos estiverem prontos.${isOwner?" Como criador da sala, você pode passar para o computador quem sumiu.":""}</p>`;
+  const inv=MODE==="room"&&!window.claude?location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code):"";
+  return`${inv?`<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>`:""}<h2>${MODE==="room"?"Jogadores na sala "+esc(ROOM.code):"Técnicos"}</h2><div class="sunk scroll"><table>${rows}</table></div><p class="small muted">A rodada começa quando todos estiverem prontos.${isOwner?" Como criador da sala, você pode passar para o computador quem sumiu.":""}</p>`;
 }
 function home(){
   view="home";
@@ -390,7 +415,7 @@ function close(){const m=$("mdl");if(m)m.remove()}
 function msg(s){modal("Aviso",`<p>${esc(s)}</p><button onclick="T.close()">OK</button>`)}
 
 
-window.T={afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},
+window.T={copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},
   table,results,cup,scorers,finance,setPrice,expand,spd,skip:()=>window.__live&&window.__live.skip(),seenSeason,close,
   setForm:f=>{const pd=pending();pd.f=f;pd.xi=E.autoXI(my(),f).map(p=>p.id);saveP();squad()},auto:()=>{const pd=pending();pd.xi=E.autoXI(my(),pd.f).map(p=>p.id);saveP();squad()}};
 lobby();initDb();
