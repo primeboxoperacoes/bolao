@@ -76,8 +76,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
 </head>
 <body>
 <div id="app"><div class="win"><div class="tb">RDM Soccer</div><div class="body">Carregando…</div></div></div>
-<script src="squads.js?v=6"></script>
-<script src="engine.js?v=6"></script>
+<script src="squads.js?v=7"></script>
+<script src="engine.js?v=7"></script>
 <script>
 {
 const E=window.T98E;
@@ -109,7 +109,18 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let DBUID=null,MODE=null,ROOM=null,PLAYERS=[],ME=null,LASTSIG="",view="lobby",P=null,db=null,user=null,unsubP=null,ROOMS=null,dbState="conectando";
 let HST=null,liveTimer=null,speed=+(lsGet("rdm_speed")||380),REAL=null,HSUB=[];
 const SPEEDS=[[650,"lenta"],[380,"normal"],[150,"rápida"],[40,"turbo"]];
-const spdName=()=>(SPEEDS.find(x=>x[0]===speed)||SPEEDS[1])[1];
+/* na sala online, quem manda na jogabilidade é o criador da sala */
+const inRoom=()=>MODE==="room"&&ROOM&&ROOM.code!=="solo",isRoomOwner=()=>inRoom()&&ROOM.owner===ME;
+const cfg=()=>Object.assign({speed:380,skip:false},(inRoom()&&ROOM.cfg)||{});
+const curSpeed=()=>inRoom()?cfg().speed:speed;
+const spdName=v=>(SPEEDS.find(x=>x[0]===(v??curSpeed()))||SPEEDS[1])[1];
+async function saveCfg(c){const n=Object.assign(cfg(),c);ROOM=Object.assign({},ROOM,{cfg:n});try{await db.doc("rooms/"+ROOM.code).update({cfg:n})}catch(e){msg("Não foi possível salvar as regras da sala.")}}
+function roomCfgScreen(){const c=cfg();modal("⚙️ Regras da sala",`<p class="small muted">Valem para todos os técnicos da sala. Só você, que criou a sala, pode mudar.</p>
+  <b>Velocidade das partidas</b><div class="row" style="margin:6px 0 10px">${SPEEDS.map(([v,n])=>`<button class="${c.speed===v?"on":""}" onclick="T.setCfg({speed:${v}})">${n}</button>`).join("")}</div>
+  <b>Botão “Pular” nas partidas</b><div class="row" style="margin:6px 0 4px"><button class="${!c.skip?"on":""}" onclick="T.setCfg({skip:false})">Não permitir</button><button class="${c.skip?"on":""}" onclick="T.setCfg({skip:true})">Permitir</button></div>
+  <p class="small muted">Sem o “Pular”, todo mundo vê os gols no mesmo ritmo e ninguém fica sabendo o resultado antes.</p><div class="row"><button onclick="T.close()">Fechar</button></div>`)}
+function onRoomsUpdate(){if(!inRoom()||!ROOMS)return;const r=ROOMS.find(x=>x.code===ROOM.code);if(!r)return;const before=JSON.stringify(cfg());ROOM=Object.assign({},ROOM,r);
+  if(JSON.stringify(cfg())!==before){if(window.__live&&$("clk")){window.__live.restart();const b=$("sp");if(b)b.textContent="Velocidade: "+spdName()+(isRoomOwner()?"":" (sala)")}if($("mdl")&&$("mdl").innerText.includes("Regras da sala"))roomCfgScreen()}}
 
 function myPlayer(){return PLAYERS.find(p=>p.uid===ME)}
 function myTeamId(){const p=myPlayer();if(!p||(p.left!=null&&p.left<=W().md))return null;const o=E.owners(PLAYERS);for(const t in o)if(o[t].uid===ME)return +t;return null}
@@ -231,7 +242,7 @@ async function initDb(){
   if(!window.claude||!window.claude.use){db=fbDb();ME=localUid();DBUID=ME;user={id:async()=>ME};
     let wanted=new URLSearchParams(location.search).get("sala");
     {const q=new URLSearchParams(location.search),eu=q.get("eu");if(wanted&&eu&&/^[A-Za-z0-9_\-]{3,60}$/.test(eu)){lsSet("rdm_uid_"+wanted,eu);try{history.replaceState(null,"",location.pathname+"?sala="+encodeURIComponent(wanted))}catch(e){}}}
-    db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));if(wanted&&ROOMS.some(r=>r.code===wanted)&&view==="lobby"){const w=wanted;wanted=null;return openRoom(w)}if(view==="lobby")lobby()},()=>{dbState="off";db=null;if(view==="lobby")lobby()});
+    db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));onRoomsUpdate();if(wanted&&ROOMS.some(r=>r.code===wanted)&&view==="lobby"){const w=wanted;wanted=null;return openRoom(w)}if(view==="lobby")lobby()},()=>{dbState="off";db=null;if(view==="lobby")lobby()});
     if(view==="lobby")lobby();return}
   const tm=setTimeout(()=>{if(!db){dbState="off";if(view==="lobby")lobby()}},10000);
   try{db=await window.claude?.use?.("db");user=await window.claude?.use?.("user")}catch(e){db=null}
@@ -239,7 +250,7 @@ async function initDb(){
   if(!db||!user){db=null;dbState="off";if(view==="lobby")lobby();return}
   try{ME=await user.id();if(ME)ME=String(ME).replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").slice(0,120)}catch(e){ME=null};DBUID=ME
   if(!ME){db=null;dbState="off";if(view==="lobby")lobby();return}
-  db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));if(view==="lobby")lobby()},()=>{});
+  db.collection("rooms").onSnapshot(s=>{ROOMS=s.docs.map(d=>Object.assign({code:d.id},d.data())).filter(r=>r.seed!=null).sort((a,b)=>(b.created||0)-(a.created||0));onRoomsUpdate();if(view==="lobby")lobby()},()=>{});
   if(view==="lobby")lobby();
 }
 async function createRoom(){
@@ -317,7 +328,7 @@ function rosterBox(){
   const jl=E.jobless(PLAYERS).map(p=>`<tr><td>—</td><td>${esc(p.coach)}${p.uid===ME&&MODE==="room"?" (você)":""} <span class="small muted">sem clube</span></td><td>${p.moves&&p.moves[md]?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ decidindo</span>'}</td><td></td></tr>`).join("");
   const rows=Object.entries(o).map(([tid,p])=>{const rd=p.moves&&p.moves[md];return`<tr><td>${badge(team(+tid))}</td><td>${esc(p.coach)}${p.uid===ME&&MODE==="room"?" (você)":""}</td><td>${rd?'<span class="ok">✅ pronto</span>':'<span class="wait">⏳ escalando</span>'}</td><td>${isOwner&&p.uid!==ME&&!rd?`<button class="sm" onclick="T.kick('${esc(p.uid)}')">Virar CPU</button>`:""}</td></tr>`}).join("");
   const inv=MODE==="room"&&!window.claude?location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code):"";
-  return`${inv?`<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>`:""}<h2>${MODE==="room"?"Jogadores na sala "+esc(ROOM.code):"Técnicos"}</h2><div class="sunk scroll"><table>${rows}${jl}</table></div>${MODE==="room"&&"Notification" in window&&!lsGet("rdm_bell")?`<div class="row" style="margin-top:6px"><button class="sm" onclick="T.bell()">🔔 Avisar quando for minha vez</button></div>`:""}<p class="small muted">A rodada começa quando todos estiverem prontos.${isOwner?" Como criador da sala, você pode passar para o computador quem sumiu.":""}</p>`;
+  return`${inv?`<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>`:""}<h2>${MODE==="room"?"Jogadores na sala "+esc(ROOM.code):"Técnicos"}</h2><div class="sunk scroll"><table>${rows}${jl}</table></div>${inRoom()?`<div class="row small" style="margin-top:6px"><span class="muted">Regras da sala: velocidade <b>${spdName()}</b> · pular <b>${cfg().skip?"permitido":"não permitido"}</b></span>${isRoomOwner()?`<button class="sm" onclick="T.rcfg()">⚙️ Mudar</button>`:""}</div>`:""}${MODE==="room"&&"Notification" in window&&!lsGet("rdm_bell")?`<div class="row" style="margin-top:6px"><button class="sm" onclick="T.bell()">🔔 Avisar quando for minha vez</button></div>`:""}<p class="small muted">A rodada começa quando todos estiverem prontos.${isOwner?" Como criador da sala, você pode passar para o computador quem sumiu.":""}</p>`;
 }
 function home(){
   view="home";
@@ -527,7 +538,7 @@ function live(L,from,to){
   const hum=E.owners(PLAYERS,W().md);
   const title=comp==="cup"?"Copa — "+E.CUPN[L.cup]:`${E.DIVN[+comp[2]]} — ${(comp==="lg2"?L.c:L.ab)+1}ª rodada`;
   let min=from-1;
-  render(win(title,`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lcd" id="clk">${min}'</div><div class="row"><button id="sp" onclick="T.spd()">Velocidade: ${spdName()}</button><button onclick="T.skip()">Pular</button></div></div>
+  render(win(title,`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lcd" id="clk">${min}'</div><div class="row">${!inRoom()||isRoomOwner()?`<button id="sp" onclick="T.spd()">Velocidade: ${spdName()}</button>`:`<span class="small muted" id="sp">Velocidade: ${spdName()} (sala)</span>`}${!inRoom()||cfg().skip?`<button onclick="T.skip()">Pular</button>`:""}</div></div>
   <div class="games sunk" id="gms"></div>
   ${mine?`<h2>Lances — ${esc(team(mine.h).n)} × ${esc(team(mine.a).n)}</h2><div class="sunk log" id="lg"></div>`:""}
   ${oth.length?`<h2>Outros jogos</h2><div class="sunk pad small" id="oth"></div>`:""}
@@ -541,10 +552,12 @@ function live(L,from,to){
     if($("oth"))$("oth").innerHTML=[0,1,2,"cup"].map(c=>{const g=oth.filter(m=>c==="cup"?m.comp==="cup":m.comp==="lg"+c);if(!g.length)return"";return`<div style="margin:4px 0"><b>${c==="cup"?"Copa":E.DIVN[c]}</b> · `+g.map(m=>{const x=[0,0];for(const e of m.ev)if(e.k==="g"&&e.min<=min)x[e.s]++;const hu=hum[m.h]||hum[m.a];return`<span style="white-space:nowrap;${hu?"font-weight:700":""}">${esc(team(m.h).s)} ${x[0]}×${x[1]} ${esc(team(m.a).s)}</span>`}).join(" · ")+"</div>"}).join("");
   };
   const tick=()=>{if(!$("clk")){clearInterval(liveTimer);return}min++;draw();if(min>=to){clearInterval(liveTimer);$("dn").style.display=""}};
-  window.__live={restart:()=>{clearInterval(liveTimer);liveTimer=setInterval(tick,speed)},skip:()=>{min=to-1;tick()}};
+  window.__live={restart:()=>{clearInterval(liveTimer);liveTimer=setInterval(tick,curSpeed())},skip:()=>{min=to-1;tick()}};
   draw();window.__live.restart();
 }
-function spd(){const i=SPEEDS.findIndex(x=>x[0]===speed);speed=SPEEDS[(i+1)%SPEEDS.length][0];lsSet("rdm_speed",speed);$("sp").textContent="Velocidade: "+spdName();window.__live&&window.__live.restart()}
+function spd(){const v=curSpeed(),i=SPEEDS.findIndex(x=>x[0]===v),nv=SPEEDS[(i+1)%SPEEDS.length][0];
+  if(inRoom()){if(!isRoomOwner())return;saveCfg({speed:nv})}else{speed=nv;lsSet("rdm_speed",speed)}
+  const b=$("sp");if(b)b.textContent="Velocidade: "+spdName(nv);window.__live&&window.__live.restart()}
 
 /* ===== intervalo ===== */
 function myPendMatch(){const t=my(),p=W().pend;if(!t||!p)return null;const m=p.ms.find(x=>x.h===t.id||x.a===t.id);return m?{m,s:m.h===t.id?0:1}:null}
@@ -601,8 +614,8 @@ function close(){const m=$("mdl");if(m)m.remove()}
 function msg(s){modal("Aviso",`<p>${esc(s)}</p><button onclick="T.close()">OK</button>`)}
 
 
-window.T={say,bell:askBell,hsSt:k=>{HST=k;halfScreen()},car:careerScreen,setSt,setTr,act:actScreen,doLoan,doRenew,undoLoan,undoRenew,takeJob,hideJob,doTakeJob:t=>sendMove({job:t}),waitJob:()=>sendMove({wait:1}),device:deviceScreen,resume:resumeScreen,doResume,copyMe:()=>{(navigator.clipboard?navigator.clipboard.writeText(myLink()):Promise.reject()).then(()=>{$("cpme").textContent="Copiado!"}).catch(()=>{$("cpme").textContent="Copie o link acima"})},toHalf,hsGo,hsAdd:()=>{const o=+$("hso").value,i=+$("hsi").value;if(o&&i)HSUB.push([o,i]);halfScreen()},hsDel:i=>{HSUB.splice(i,1);halfScreen()},copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},ma:()=>{mktA=!mktA;market()},
-  table,results,cup,scorers,finance,setPrice,expand,spd,skip:()=>window.__live&&window.__live.skip(),seenSeason,close,
+window.T={rcfg:roomCfgScreen,setCfg:c=>saveCfg(c).then(roomCfgScreen),say,bell:askBell,hsSt:k=>{HST=k;halfScreen()},car:careerScreen,setSt,setTr,act:actScreen,doLoan,doRenew,undoLoan,undoRenew,takeJob,hideJob,doTakeJob:t=>sendMove({job:t}),waitJob:()=>sendMove({wait:1}),device:deviceScreen,resume:resumeScreen,doResume,copyMe:()=>{(navigator.clipboard?navigator.clipboard.writeText(myLink()):Promise.reject()).then(()=>{$("cpme").textContent="Copiado!"}).catch(()=>{$("cpme").textContent="Copie o link acima"})},toHalf,hsGo,hsAdd:()=>{const o=+$("hso").value,i=+$("hsi").value;if(o&&i)HSUB.push([o,i]);halfScreen()},hsDel:i=>{HSUB.splice(i,1);halfScreen()},copyInv:()=>{const u=location.origin+location.pathname+"?sala="+encodeURIComponent(ROOM.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("cpok").textContent="Copiado!"}).catch(()=>{$("cpok").textContent="Copie o link acima"})},afterLive:()=>{clearInterval(liveTimer);MODE==="solo"&&PLAYERS.length>1&&my()&&!W().summary?passScreen():home()},pickScreen,addMore:()=>addMoreScreen(),startLocal,lobby,home:()=>{clearInterval(liveTimer);home()},solo,soloNew,createRoom,openRoom,pickTeam,confirm,autoGo,unconfirm,kick,doKick,squad,tog,ren,doRen,sell,acc,unsell,market,buy,mf:f=>{mktF=f;market()},ma:()=>{mktA=!mktA;market()},
+  table,results,cup,scorers,finance,setPrice,expand,spd,skip:()=>{if(inRoom()&&!cfg().skip)return;window.__live&&window.__live.skip()},seenSeason,close,
   setForm:f=>{const pd=pending();pd.f=f;pd.xi=E.autoXI(my(),f).map(p=>p.id);saveP();squad()},auto:()=>{const pd=pending();pd.xi=E.autoXI(my(),pd.f).map(p=>p.id);saveP();squad()}};
 lobby();initDb();
 }
