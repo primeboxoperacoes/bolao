@@ -115,7 +115,7 @@
   const wage = (p) => Math.round(value(p) * 1.1 + 3);
   const REFP = [40, 25, 15, 30], TV = [1.1, 0.4, 0.15, 0.8], SPON = [0.9, 0.35, 0.12, 0.6];
   const DIVN = ["S\xE9rie A", "S\xE9rie B", "S\xE9rie C", "Exterior"];
-  const LIBN = ["Quartas de final", "Semifinal", "Final"], LIBAT = [13, 27, 41];
+  const LIBN = ["Quartas de final", "Semifinal", "Final"], LIBAT = [13, 27, 41], SULAT = [15, 29, 43], CONTN = { lib: "Libertadores", sul: "Sul-Americana" };
   const PRZ = {
     A: [48.1, 45.7, 43.4, 40.9, 38.5, 36.1, 33.7, 31.3, 28.8, 26.4, 20.7, 19.2, 17.8, 17.3, 16.8, 16.3, 15.8, 15.3, 14.8, 14.3],
     C8: 0.31,
@@ -123,8 +123,12 @@
     CUP: [1.07, 2, 3, 4, 9],
     CUPF: [78, 34],
     LIB: [20.5, 12],
-    LIBF: [130, 36.4]
+    LIBF: [130, 36.4],
+    SUL: [8.3, 4.2],
+    SULF: [52, 13],
+    SUP: [6.35, 5.2]
   };
+  const PK = { lib: ["LIB", "LIBF"], sul: ["SUL", "SULF"] };
   const ok = (p) => p.inj <= 0 && p.sus <= 0;
   const str = (t) => {
     const x = t.pl.slice().sort((a, b) => b.f - a.f).slice(0, 14);
@@ -195,16 +199,28 @@
   function startSeason() {
     R = seeded(H(W.seed, "season", W.season));
     W.fx = [0, 1, 2].map((dv) => roundRobin(W.teams.filter((t) => t.div === dv).map((t) => t.id)));
-    const hum = humanSet(), fo = shuffle(W.teams.filter((t) => t.div === 3).map((t) => t.id)).slice(0, 4), q = (W.libq || []).filter((id) => team(id).div !== 3);
+    const hum = humanSet(), fos = shuffle(W.teams.filter((t) => t.div === 3).map((t) => t.id)), q = (W.libq || []).filter((id) => team(id).div !== 3);
     const libLive = q.some((id) => hum[id]);
-    W.lib = { alive: shuffle(q.concat(fo)), stage: 0, hist: [], champ: null, live: libLive };
+    W.lib = { alive: shuffle(q.concat(fos.slice(0, 4))), stage: 0, hist: [], champ: null, live: libLive };
+    if (!W.sulq) W.sulq = W.teams.filter((t) => t.div === 0).sort((a, b) => str(b) - str(a) || a.id - b.id).slice(4, 10).map((t) => t.id);
+    const sq = W.sulq.filter((id) => team(id).div !== 3), sulLive = sq.some((id) => hum[id]);
+    W.sul = { alive: shuffle(sq.concat(fos.slice(4, 6))), stage: 0, hist: [], champ: null, live: sulLive };
+    W.sup = null;
+    if (W.supq && W.supq[0] !== W.supq[1]) {
+      const sl = W.supq.some((id) => hum[id]);
+      W.sup = { h: W.supq[0], a: W.supq[1], live: sl, res: null };
+      if (!sl) supSim();
+    }
     for (const t of W.teams) t.spon = Math.round(SPON[t.div] * (1 + t.fan / 25) * 100) / 100;
     W.sched = [];
+    if (W.sup && W.sup.live) W.sched.push({ sup: 1 });
     for (let k = 0; k < 46; k++) {
       const ci = CUPAT.indexOf(k);
       if (ci >= 0) W.sched.push({ cup: ci });
       const li = LIBAT.indexOf(k);
       if (li >= 0 && libLive) W.sched.push({ lib: li });
+      const si = SULAT.indexOf(k);
+      if (si >= 0 && sulLive) W.sched.push({ sul: si });
       const a = Math.floor((k + 1) * 38 / 46), b = Math.floor(k * 38 / 46);
       W.sched.push({ c: k, ab: a > b ? a - 1 : -1 });
     }
@@ -222,6 +238,114 @@
     W.cup = { alive: shuffle(W.teams.filter((t) => t.div < 3).map((t) => t.id)), stage: 0, hist: [], champ: null };
     W.goal = {};
     for (const u in W.job || {}) if (W.job[u] != null) setGoal(u, W.job[u]);
+    for (const t of W.teams) for (const p of t.pl) {
+      p.last = p.a >= 34 && R() < (p.a - 32) * 0.22 ? 1 : 0;
+      if (p.last && hum[t.id]) news(t.id, `\u{1F474} ${p.n} (${p.a} anos) anunciou que esta ser\xE1 sua \xFAltima temporada.`);
+    }
+  }
+  const NAT = {
+    ca: [["Argentina", 44], ["Uruguai", 40], ["Col\xF4mbia", 40], ["Equador", 37], ["Paraguai", 36], ["Chile", 35], ["Peru", 34], ["Venezuela", 33], ["M\xE9xico", 37], ["EUA", 37]],
+    wc: [["Fran\xE7a", 46], ["Argentina", 45], ["Espanha", 45], ["Inglaterra", 44], ["Portugal", 43], ["Alemanha", 43], ["Holanda", 42], ["B\xE9lgica", 40], ["Cro\xE1cia", 40], ["Marrocos", 40], ["Uruguai", 40], ["Jap\xE3o", 38]]
+  };
+  function selPool() {
+    const r = [];
+    for (const t of W.teams) if (t.div < 3) for (const p of t.pl) r.push([p, t]);
+    return r;
+  }
+  function selXI(squad) {
+    const P = selPool(), by = {};
+    for (const x of P) by[x[0].id] = x;
+    let pl = (squad || []).map((id) => by[id]).filter(Boolean).map((x) => x[0]);
+    if (pl.length < 11) pl = P.map((x) => x[0]).sort((a, b) => b.f - a.f || a.id - b.id).slice(0, 40);
+    const pk = (pp, n) => pl.filter((p) => p.p === pp).sort((a, b) => b.f - a.f || a.id - b.id).slice(0, n);
+    const xi = pk("G", 1).concat(pk("D", 4), pk("M", 4), pk("A", 2));
+    return xi.length ? xi.reduce((s, p) => s + p.f, 0) / xi.length : 30;
+  }
+  function selTournament(sum, st) {
+    var _a;
+    const y = W.season, kind = y % 4 === 2 ? "wc" : y % 2 === 1 ? "ca" : null;
+    if (kind) {
+      const nm = kind === "wc" ? "Copa do Mundo" : "Copa Am\xE9rica", opp = shuffle(NAT[kind].slice()).slice(0, 7).map((x) => ({ n: x[0], s: x[1] + ri(-1, 1) }));
+      const br = { n: "Brasil", s: Math.round(selXI(W.sel && W.sel.squad) * 10) / 10, br: 1 };
+      let al = shuffle(opp.concat(br));
+      const rounds = [];
+      for (const rn of LIBN) {
+        const nx = [], games = [];
+        for (let i = 0; i < al.length; i += 2) {
+          const a = al[i], b = al[i + 1], g = [0, 0];
+          for (let q = 0; q < 2; q++) {
+            const x = q ? b.s : a.s, yy = q ? a.s : b.s;
+            for (let mn = 0; mn < 6; mn++) if (R() < 0.12 * (x / yy) * (x / yy)) g[q]++;
+          }
+          let pen = null;
+          if (g[0] === g[1]) {
+            pen = [3 + (R() < 0.5 ? 1 : 0), 3];
+            if (R() < 0.5) pen = [pen[1], pen[0] + 1];
+          }
+          const w = g[0] > g[1] || pen && pen[0] > pen[1] ? a : b;
+          games.push({ a: a.n, b: b.n, g, pen: pen ? w.n : null });
+          nx.push(w);
+        }
+        rounds.push({ rn, games });
+        if (!nx.some((x) => x.br) && !rounds.brOut) rounds.brOut = rn;
+        al = nx;
+      }
+      const champ = al[0].n, brRes = champ === "Brasil" ? "campe\xE3o" : rounds.brOut === "Final" ? "vice-campe\xE3o" : "eliminado na " + (rounds.brOut || "").toLowerCase();
+      sum.sel = { comp: nm, rounds, champ, res: brRes, coach: W.sel ? W.sel.uid : null, str: br.s };
+      (W.selHist = W.selHist || []).push({ season: y, comp: nm, res: brRes, uid: W.sel ? W.sel.uid : null });
+      news(-1, `\u{1F1E7}\u{1F1F7} ${nm} ${y}: Brasil ${brRes}. Campe\xE3o: ${champ}.`);
+      if (W.sel) {
+        const u = W.sel.uid;
+        jnews(u, `\u{1F1E7}\u{1F1F7} ${nm}: o Brasil foi ${brRes}.`);
+        if (W.job[u] != null && champ === "Brasil") W.conf[u] = Math.min(100, ((_a = W.conf[u]) != null ? _a : 60) + 15);
+        if (champ !== "Brasil" && rounds.brOut !== "Final" && (kind === "wc" || rounds.brOut === "Quartas de final")) {
+          jnews(u, `\u{1F1E7}\u{1F1F7} Ap\xF3s a campanha, a CBF demitiu ${W.coachN && W.coachN[u] || "o t\xE9cnico"} da Sele\xE7\xE3o.`);
+          W.sel = null;
+        }
+      }
+    }
+    if (!W.sel) {
+      let best = null, bs = 0;
+      for (const u in W.job || {}) {
+        const tid = W.job[u];
+        if (tid == null) continue;
+        const t = team(tid);
+        if (t.div > 1) continue;
+        const pos = st[t.div].findIndex((x) => x.id === tid);
+        let sc = (t.div === 0 ? 40 : 15) - pos * 2 + (W.honors.some((h) => h.season === y && h.team === tid) ? 20 : 0);
+        if (sc > bs) {
+          bs = sc;
+          best = u;
+        }
+      }
+      W.selOff = best && bs >= 25 ? { uid: best, season: y + 1 } : null;
+      if (W.selOff) jnews(best, "\u{1F1E7}\u{1F1F7} A CBF convidou voc\xEA para ser t\xE9cnico da Sele\xE7\xE3o Brasileira (sem deixar o clube). Responda na tela principal.");
+    }
+  }
+  function supSim() {
+    const a = team(W.sup.h), b = team(W.sup.a), g = [0, 0];
+    for (let k = 0; k < 2; k++) {
+      const x = str(k ? b : a), y = str(k ? a : b);
+      for (let mn = 0; mn < 3; mn++) if (R() < 0.14 * (x / y) * (x / y)) g[k]++;
+    }
+    let pen = null;
+    if (g[0] === g[1]) {
+      pen = [4, 3];
+      if (R() < 0.5) pen = [3, 4];
+    }
+    supEnd({ h: a.id, a: b.id, sc: g, pen });
+  }
+  function supEnd(m) {
+    const w = winner(m), l = w === m.h ? m.a : m.h;
+    W.sup.res = { sc: m.sc.slice(), pen: m.pen, w };
+    team(m.h).cash += PRZ.SUP[0];
+    team(m.a).cash += PRZ.SUP[0];
+    team(w).cash += PRZ.SUP[1];
+    W.honors.push({ season: W.season, comp: "Supercopa", team: w });
+    news(-1, `\u{1F3C6} ${team(w).n} vence a Supercopa ${W.season}!`);
+    const hs = humanSet();
+    if (hs[w]) news(w, `\u{1F3C6} CAMPE\xC3O DA SUPERCOPA! (+${fmt(PRZ.SUP[0] + PRZ.SUP[1])})`);
+    if (hs[l]) news(l, `Supercopa: vice (+${fmt(PRZ.SUP[0])}).`);
   }
   function cur() {
     return W.sched[W.md - W.s0];
@@ -340,6 +464,7 @@
     }
     return (s.lists[tid] || []).slice();
   }
+  const RATE = 8e-3, loanLimit = (t) => Math.round(([60, 25, 8, 30][t.div] + t.fan * [4, 2, 0.8, 2][t.div]) * 10) / 10, medCost = (t) => [3, 6, 12][t.med || 0] * [1, 0.6, 0.35, 1][t.div];
   const renewCost = (p) => Math.round(value(p) * 0.2 * 100) / 100;
   function buyPrice(p) {
     return Math.round(value(p) * 1.3 * 100) / 100;
@@ -412,6 +537,37 @@
       p.ln = { from: tid, to: b.id };
       L.loaned = (L.loaned || []).concat(pid);
       news(tid, `\u{1F504} ${p.n} emprestado ao ${b.n} at\xE9 o fim da temporada.`);
+    }
+    if (mv.bank) {
+      const lim = loanLimit(t);
+      t.debt = t.debt || 0;
+      if (mv.bank > 0) {
+        const v = Math.min(+mv.bank, lim - t.debt);
+        if (v > 0) {
+          t.debt = Math.round((t.debt + v) * 100) / 100;
+          t.cash += v;
+          L.bank = v;
+          news(tid, `\u{1F3E6} Empr\xE9stimo de ${fmt(v)} no banco (juros de ${(RATE * 100).toFixed(1)}% por rodada).`);
+        }
+      } else {
+        const v = Math.min(-mv.bank, t.debt, Math.max(0, t.cash));
+        if (v > 0) {
+          t.debt = Math.round((t.debt - v) * 100) / 100;
+          t.cash -= v;
+          L.bank = -v;
+          news(tid, `\u{1F3E6} Voc\xEA pagou ${fmt(v)} da d\xEDvida com o banco.`);
+        }
+      }
+    }
+    if (mv.med) {
+      t.med = t.med || 0;
+      const c = medCost(t);
+      if (t.med < 3 && t.cash - c >= -5) {
+        t.cash -= c;
+        t.med++;
+        L.med = 1;
+        news(tid, `\u{1F3E5} Departamento m\xE9dico melhorado para o n\xEDvel ${t.med} (${fmt(c)}).`);
+      }
     }
     for (const pid of (mv.ren || []).filter((x, i, a) => a.indexOf(x) === i)) {
       const p = t.pl.find((x) => x.id === pid);
@@ -579,11 +735,12 @@
           }
         }
         if (R() < 12e-4) red(m, s, pick(m.xi[s]), "direto", min);
-        if (R() < (m.tr && m.tr[s] === "f" ? 22e-4 : 35e-4)) {
+        const md_ = team(s ? m.a : m.h).med || 0;
+        if (R() < (m.tr && m.tr[s] === "f" ? 22e-4 : 35e-4) * (1 - 0.15 * md_)) {
           const p = pick(m.xi[s]);
           if (!m.inj[p.id]) {
             m.inj[p.id] = 1;
-            p.inj = ri(1, 4) + 1;
+            p.inj = Math.max(1, ri(1, 4) - Math.floor(md_ / 2)) + 1;
             ev(m, s, "i", `\u{1F691} ${p.n} se machucou (${p.inj - 1} rod.)`, min);
             const bb = bench(m, s), rep = bb.find((x2) => x2.p === p.p) || bb[0];
             if (rep) doSub(m, s, p, rep, min, " (les\xE3o)");
@@ -649,7 +806,7 @@
         p.mo = Math.max(-3, Math.min(3, (p.mo || 0) + (d > 0 ? 1 : d < 0 ? -1 : 0)));
       }
     }
-    if ((m.comp === "cup" || m.comp === "lib") && m.sc[0] === m.sc[1]) {
+    if ((m.comp === "cup" || m.comp === "lib" || m.comp === "sul" || m.comp === "sup") && m.sc[0] === m.sc[1]) {
       const a = str(team(m.h)), b = str(team(m.a));
       let ph = 0, pa = 0;
       for (let i = 0; i < 5; i++) {
@@ -665,59 +822,61 @@
       m.pen = [ph, pa];
     }
   }
-  function libPay(m, st) {
-    const w = winner(m), l = w === m.h ? m.a : m.h;
+  function contPay(k, m, st) {
+    const w = winner(m), l = w === m.h ? m.a : m.h, P = PRZ[PK[k][0]], F = PRZ[PK[k][1]];
     if (st < 2) {
-      team(m.h).cash += PRZ.LIB[st];
-      team(m.a).cash += PRZ.LIB[st];
+      team(m.h).cash += P[st];
+      team(m.a).cash += P[st];
     } else {
-      team(l).cash += PRZ.LIBF[1];
+      team(l).cash += F[1];
     }
     return [w, l];
   }
-  function libRound(ms, moves) {
-    const st = W.lib.stage;
-    W.lib.hist.push(ms.map((m) => ({ h: m.h, a: m.a, sc: m.sc.slice(), pen: m.pen })));
-    W.lib.alive = ms.map(winner);
+  function contRound(k, ms, moves) {
+    const C = W[k], st = C.stage, P = PRZ[PK[k][0]], F = PRZ[PK[k][1]];
+    C.hist.push(ms.map((m) => ({ h: m.h, a: m.a, sc: m.sc.slice(), pen: m.pen })));
+    C.alive = ms.map(winner);
     for (const m of ms) {
-      const [w, l] = libPay(m, st);
-      if (moves[w] !== void 0 && st < 2) news(w, `\u{1F30E} Libertadores: classificado! Cota da ${LIBN[st]}: +${fmt(PRZ.LIB[st])}`);
-      if (moves[l] !== void 0) news(l, st < 2 ? `\u{1F30E} Libertadores: eliminado (${LIBN[st]}). Cota: +${fmt(PRZ.LIB[st])}` : `\u{1F30E} Libertadores: vice-campe\xE3o! (+${fmt(PRZ.LIBF[1])})`);
+      const [w, l] = contPay(k, m, st);
+      if (moves[w] !== void 0 && st < 2) news(w, `\u{1F30E} ${CONTN[k]}: classificado! Cota (${LIBN[st]}): +${fmt(P[st])}`);
+      if (moves[l] !== void 0) news(l, st < 2 ? `\u{1F30E} ${CONTN[k]}: eliminado (${LIBN[st]}). Cota: +${fmt(P[st])}` : `\u{1F30E} ${CONTN[k]}: vice-campe\xE3o! (+${fmt(F[1])})`);
     }
-    W.lib.stage++;
-    if (W.lib.alive.length === 1) libChamp(W.lib.alive[0]);
+    C.stage++;
+    if (C.alive.length === 1) contChamp(k, C.alive[0]);
   }
-  function libChamp(id) {
-    W.lib.champ = id;
-    team(id).cash += PRZ.LIBF[0];
-    W.honors.push({ season: W.season, comp: "Libertadores", team: id });
-    news(-1, `\u{1F30E} ${team(id).n} \xE9 campe\xE3o da Libertadores ${W.season}!`);
-    if (W._humans && W._humans[id]) news(id, `\u{1F30E} CAMPE\xC3O DA LIBERTADORES! (+${fmt(PRZ.LIBF[0])})`);
+  function contChamp(k, id) {
+    const C = W[k];
+    C.champ = id;
+    team(id).cash += PRZ[PK[k][1]][0];
+    W.honors.push({ season: W.season, comp: CONTN[k], team: id });
+    news(-1, `\u{1F30E} ${team(id).n} \xE9 campe\xE3o da ${CONTN[k]} ${W.season}!`);
+    if (humanSet()[id]) news(id, `\u{1F30E} CAMPE\xC3O DA ${CONTN[k].toUpperCase()}! (+${fmt(PRZ[PK[k][1]][0])})`);
   }
-  function libSim() {
-    while (W.lib.alive.length > 1) {
-      const al = W.lib.alive, hist = [], nx = [];
+  function contSim(k) {
+    const C = W[k];
+    while (C.alive.length > 1) {
+      const al = C.alive, hist = [], nx = [];
       for (let i = 0; i + 1 < al.length; i += 2) {
         const a = team(al[i]), b = team(al[i + 1]), sa = str(a), sb = str(b), g = [0, 0];
-        for (let k = 0; k < 2; k++) {
-          const x = k ? sb : sa, y = k ? sa : sb;
-          for (let mn = 0; mn < 6; mn++) if (R() < 0.13 * (x / y) * (x / y)) g[k]++;
+        for (let q = 0; q < 2; q++) {
+          const x = q ? sb : sa, y = q ? sa : sb;
+          for (let mn = 0; mn < 6; mn++) if (R() < 0.13 * (x / y) * (x / y)) g[q]++;
         }
         let pen = null;
         if (g[0] === g[1]) {
           pen = [3 + (R() < 0.5 ? 1 : 0), 3];
           if (R() < 0.5) pen = [pen[1], pen[0] + 1];
         }
-        const w = g[0] > g[1] || pen && pen[0] > pen[1] ? a.id : b.id;
-        hist.push({ h: a.id, a: b.id, sc: g, pen });
-        nx.push(w);
-        libPay({ h: a.id, a: b.id, sc: g, pen }, W.lib.stage);
+        const m = { h: a.id, a: b.id, sc: g, pen };
+        hist.push(m);
+        nx.push(winner(m));
+        contPay(k, m, C.stage);
       }
-      W.lib.hist.push(hist);
-      W.lib.alive = nx;
-      W.lib.stage++;
+      C.hist.push(hist);
+      C.alive = nx;
+      C.stage++;
     }
-    libChamp(W.lib.alive[0]);
+    contChamp(k, C.alive[0]);
   }
   const winner = (m) => m.sc[0] > m.sc[1] || m.sc[0] === m.sc[1] && m.pen && m.pen[0] > m.pen[1] ? m.h : m.a;
   function standing(dv) {
@@ -740,9 +899,12 @@
     if (sd.cup !== void 0) {
       const al = W.cup.alive;
       for (let i = 0; i + 1 < al.length; i += 2) ms.push(newMatch(al[i], al[i + 1], "cup", moves));
-    } else if (sd.lib !== void 0) {
-      const al = W.lib.alive;
-      for (let i = 0; i + 1 < al.length; i += 2) ms.push(newMatch(al[i], al[i + 1], "lib", moves));
+    } else if (sd.lib !== void 0 || sd.sul !== void 0) {
+      const k = sd.lib !== void 0 ? "lib" : "sul";
+      const al = W[k].alive;
+      for (let i = 0; i + 1 < al.length; i += 2) ms.push(newMatch(al[i], al[i + 1], k, moves));
+    } else if (sd.sup !== void 0) {
+      ms.push(newMatch(W.sup.h, W.sup.a, "sup", moves));
     } else {
       for (const dv of [0, 1, 2]) {
         const r = dv === 2 ? sd.c : sd.ab;
@@ -840,7 +1002,11 @@
       }
       W.cup.stage++;
     } else if (sd.lib !== void 0) {
-      libRound(ms, moves);
+      contRound("lib", ms, moves);
+    } else if (sd.sul !== void 0) {
+      contRound("sul", ms, moves);
+    } else if (sd.sup !== void 0) {
+      supEnd(ms[0]);
     } else {
       for (const m of ms) {
         const dv = +m.comp[2], H_ = W.tab[m.h], A_ = W.tab[m.a], x = m.sc[0], y = m.sc[1];
@@ -930,6 +1096,11 @@
         }
       }
     }
+    for (const t of W.teams) if (t.debt > 0) {
+      const j = Math.round(t.debt * RATE * 1e3) / 1e3;
+      t.cash -= j;
+      t.lastInt = j;
+    }
     jobsAfter(ms, sd);
     W.rec = W.rec || {};
     for (const m of ms) {
@@ -938,7 +1109,7 @@
       if (!W.rec.goals || g > W.rec.goals.g) W.rec.goals = { g, txt: `${team(m.h).n} ${m.sc[0]}\xD7${m.sc[1]} ${team(m.a).n}`, season: W.season };
     }
     W.md++;
-    const last = { md: W.md - 1, cup: sd.cup, lib: sd.lib, c: sd.c, ab: sd.ab, ms: ms.map((m) => ({ h: m.h, a: m.a, comp: m.comp, sc: m.sc, pen: m.pen, ev: m.ev })) };
+    const last = { md: W.md - 1, cup: sd.cup, lib: sd.lib, sul: sd.sul, sup: sd.sup, c: sd.c, ab: sd.ab, ms: ms.map((m) => ({ h: m.h, a: m.a, comp: m.comp, sc: m.sc, pen: m.pen, ev: m.ev })) };
     W.last = last;
     if (W.md - W.s0 >= W.sched.length) endSeason(moves);
     return { phase: "B", last };
@@ -971,10 +1142,19 @@
         if (moves[x.id] !== void 0) news(x.id, `\u{1F4B0} Premia\xE7\xE3o da S\xE9rie C (${i < 4 ? "G4" : "G8"}): ${fmt(v)}.`);
       }
     });
-    if (W.lib) {
-      if (W.lib.champ == null) libSim();
-      sum.lib = { rounds: W.lib.hist.map((r, i) => ({ rn: LIBN[i], games: r.map((g) => ({ a: team(g.h).n, b: team(g.a).n, g: g.sc, pen: g.pen ? team(g.pen[0] > g.pen[1] ? g.h : g.a).n : null })) })), champ: team(W.lib.champ).n, champId: W.lib.champ, live: W.lib.live };
+    for (const k of ["lib", "sul"]) if (W[k]) {
+      if (W[k].champ == null) contSim(k);
+      sum[k] = { rounds: W[k].hist.map((r, i) => ({ rn: LIBN[i], games: r.map((g) => ({ a: team(g.h).n, b: team(g.a).n, g: g.sc, pen: g.pen ? team(g.pen[0] > g.pen[1] ? g.h : g.a).n : null })) })), champ: team(W[k].champ).n, champId: W[k].champ, live: W[k].live };
     }
+    if (W.sup && W.sup.res) sum.sup = { h: team(W.sup.h).n, a: team(W.sup.a).n, sc: W.sup.res.sc, pen: W.sup.res.pen, w: team(W.sup.res.w).n };
+    W.sulq = st[0].slice(4, 10).map((x) => x.id);
+    {
+      const lc = st[0][0].id;
+      let cc = W.cup.champ;
+      if (cc === lc) cc = st[0][1].id;
+      W.supq = [lc, cc];
+    }
+    selTournament(sum, st);
     W.libq = st[0].slice(0, 4).map((x) => x.id);
     {
       const all = [];
@@ -1057,7 +1237,7 @@
         p.f = Math.max(5, Math.min(50, p.f + d));
         p.inj = 0;
         p.sus = 0;
-        if (p.a >= 35 && R() < (p.a - 33) * 0.25) ret.push(p);
+        if (p.last) ret.push(p);
       }
       for (const p of ret) {
         tm.pl.splice(tm.pl.indexOf(p), 1);
@@ -1131,6 +1311,25 @@
       }
     }
     for (const p of act) if (!(p.uid in W.job)) W.job[p.uid] = null;
+    for (const p of act) {
+      const mv2 = p.moves && p.moves[md];
+      if (!mv2) continue;
+      if (mv2.selAcc && W.selOff && W.selOff.uid === p.uid && (!W.sel || W.sel.uid !== p.uid)) {
+        W.sel = { uid: p.uid, since: W.season, squad: [] };
+        W.selOff = null;
+        jnews(p.uid, `\u{1F1E7}\u{1F1F7} ${p.coach} \xE9 o novo t\xE9cnico da Sele\xE7\xE3o Brasileira!`);
+        news(-1, `\u{1F1E7}\u{1F1F7} ${p.coach} assume a Sele\xE7\xE3o Brasileira.`);
+      }
+      if (mv2.selLeave && W.sel && W.sel.uid === p.uid) {
+        W.sel = null;
+        jnews(p.uid, `\u{1F1E7}\u{1F1F7} ${p.coach} deixou a Sele\xE7\xE3o.`);
+      }
+      if (mv2.conv && W.sel && W.sel.uid === p.uid) {
+        const ok_ = /* @__PURE__ */ new Set();
+        for (const t of W.teams) if (t.div < 3) for (const q of t.pl) ok_.add(q.id);
+        W.sel.squad = Object.values(mv2.conv).map(Number).filter((id) => ok_.has(id)).slice(0, 23);
+      }
+    }
     const hum = {};
     for (const p of act) if (W.job[p.uid] != null) hum[W.job[p.uid]] = p.uid;
     const moved = {};
@@ -1265,6 +1464,11 @@
         else if (pos < 4) c += 2;
         c += Math.max(-2, Math.min(2, Math.round((er - pos) / 5)));
       }
+      if (t.cash < 0) c -= 2;
+      if (t.cash < -loanLimit(t) * 0.4) {
+        c -= 3;
+        if (m) jnews(u, `\u{1F4B8} A diretoria est\xE1 preocupada com as finan\xE7as do ${t.n} (caixa ${fmt(t.cash)}).`);
+      }
       c = Math.max(0, Math.min(100, c));
       W.conf[u] = c;
       W.since = W.since || {};
@@ -1302,7 +1506,7 @@
     }
     return W;
   }
-  G.T98E = { PRZ, tradesFor, applyTrades, LIBN, setGoal, renewCost, jobless, active, fillXI, mkSnap, initWorld, rebuild, canStep, stepFrom, owners, stepA, stepB, halfNeeded, applyMoves, bench: (m, s) => bench(m, s), get W() {
+  G.T98E = { NAT, selPool, selXI, loanLimit, medCost, RATE, CONTN, PRZ, tradesFor, applyTrades, LIBN, setGoal, renewCost, jobless, active, fillXI, mkSnap, initWorld, rebuild, canStep, stepFrom, owners, stepA, stepB, halfNeeded, applyMoves, bench: (m, s) => bench(m, s), get W() {
     return W;
   }, set W(v) {
     W = v;
