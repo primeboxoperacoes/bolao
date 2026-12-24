@@ -113,8 +113,9 @@
     return Math.max(0.05, Math.round(f2 * f2 * p.f / 4e6 * af * 100) / 100);
   };
   const wage = (p) => Math.round(value(p) * 1.1 + 3);
-  const REFP = [40, 25, 15], TV = [1.1, 0.4, 0.15];
-  const DIVN = ["S\xE9rie A", "S\xE9rie B", "S\xE9rie C"];
+  const REFP = [40, 25, 15, 30], TV = [1.1, 0.4, 0.15, 0.8], SPON = [0.9, 0.35, 0.12, 0.6];
+  const DIVN = ["S\xE9rie A", "S\xE9rie B", "S\xE9rie C", "Exterior"];
+  const LIBN = ["Quartas de final", "Semifinal", "Final"], LIBAT = [13, 27, 41];
   const ok = (p) => p.inj <= 0 && p.sus <= 0;
   const str = (t) => {
     const x = t.pl.slice().sort((a, b) => b.f - a.f).slice(0, 14);
@@ -126,11 +127,12 @@
   function mkP(p, n, f, a) {
     return { id: W.nid++, n, p, f: Math.max(5, Math.min(50, f)), a, inj: 0, sus: 0, yc: 0, g: 0, j: 0, mo: 0, nj: 0, ct: W.season + 1 + Math.floor(R() * 3) };
   }
-  const ef = (p) => p.f + (p.mo || 0);
+  const ef = (p) => p.f + (p.mo || 0) * 0.5;
   function news(t, s) {
     W.news.unshift({ t, s, md: W.md });
     if (W.news.length > 60) W.news.length = 60;
   }
+  const FOR = [["River Plate", "RIV", "#ffffff", "#d50000", 84e3, 9, 38], ["Boca Juniors", "BOC", "#0a3d91", "#f5c400", 57e3, 10, 37], ["Pe\xF1arol", "PEN", "#f5c400", "#111111", 4e4, 8, 33], ["Nacional (URU)", "NAC", "#ffffff", "#0a3d91", 34e3, 8, 32], ["Racing", "RAC", "#7ec8f0", "#ffffff", 51e3, 8, 35], ["Olimpia", "OLI", "#ffffff", "#111111", 22e3, 7, 31], ["LDU Quito", "LDU", "#ffffff", "#c8102e", 41e3, 7, 32], ["Colo-Colo", "COL", "#ffffff", "#111111", 47e3, 8, 31], ["Estudiantes", "EST", "#d50000", "#ffffff", 3e4, 7, 34], ["Independiente del Valle", "IDV", "#0a3d91", "#111111", 12e3, 6, 33]];
   function buildTeam(d, div) {
     const t = { id: W.teams.length, n: d[0], s: d[1], c1: d[2], c2: d[3], cap: d[4], fan: d[5], lv: d[6], div, pl: [], cash: 0, price: REFP[div] };
     const src = G.T98SQ && G.T98SQ[d[1]] || d[7];
@@ -147,7 +149,7 @@
         c++;
       }
     }
-    t.cash = Math.round((t.fan * [5, 3, 1.2][div] + [20, 4, 1][div] + ri(0, 4)) * 10) / 10;
+    t.cash = Math.round((t.fan * [5, 3, 1.2, 4][div] + [20, 4, 1, 15][div] + ri(0, 4)) * 10) / 10;
     W.teams.push(t);
   }
   function initWorld(seed) {
@@ -156,6 +158,8 @@
     for (const d of SA) buildTeam(d, 0);
     for (const d of SB) buildTeam(d, 1);
     for (const d of SC) buildTeam(d, 2);
+    for (const d of FOR) buildTeam(d, 3);
+    W.libq = W.teams.filter((t) => t.div === 0).sort((a, b) => str(b) - str(a) || a.id - b.id).slice(0, 4).map((t) => t.id);
     startSeason();
     return W;
   }
@@ -182,10 +186,16 @@
   function startSeason() {
     R = seeded(H(W.seed, "season", W.season));
     W.fx = [0, 1, 2].map((dv) => roundRobin(W.teams.filter((t) => t.div === dv).map((t) => t.id)));
+    const hum = humanSet(), fo = shuffle(W.teams.filter((t) => t.div === 3).map((t) => t.id)).slice(0, 4), q = (W.libq || []).filter((id) => team(id).div !== 3);
+    const libLive = q.some((id) => hum[id]);
+    W.lib = { alive: shuffle(q.concat(fo)), stage: 0, hist: [], champ: null, live: libLive };
+    for (const t of W.teams) t.spon = Math.round(SPON[t.div] * (1 + t.fan / 25) * 100) / 100;
     W.sched = [];
     for (let k = 0; k < 46; k++) {
       const ci = CUPAT.indexOf(k);
       if (ci >= 0) W.sched.push({ cup: ci });
+      const li = LIBAT.indexOf(k);
+      if (li >= 0 && libLive) W.sched.push({ lib: li });
       const a = Math.floor((k + 1) * 38 / 46), b = Math.floor(k * 38 / 46);
       W.sched.push({ c: k, ab: a > b ? a - 1 : -1 });
     }
@@ -200,10 +210,30 @@
       }
     }
     W.results = [[], [], []];
-    W.cup = { alive: shuffle(W.teams.map((t) => t.id)), stage: 0, hist: [], champ: null };
+    W.cup = { alive: shuffle(W.teams.filter((t) => t.div < 3).map((t) => t.id)), stage: 0, hist: [], champ: null };
+    W.goal = {};
+    for (const u in W.job || {}) if (W.job[u] != null) setGoal(u, W.job[u]);
   }
   function cur() {
     return W.sched[W.md - W.s0];
+  }
+  function humanSet() {
+    const h = {};
+    for (const k in W._humans || {}) h[k] = 1;
+    for (const u in W.job || {}) if (W.job[u] != null) h[W.job[u]] = 1;
+    return h;
+  }
+  function setGoal(u, tid) {
+    const t = team(tid);
+    if (!t || t.div > 2) return;
+    W.goal = W.goal || {};
+    const n = W.teams.filter((x) => x.div === t.div).length;
+    const er = W.teams.filter((x) => x.div === t.div).sort((a, b) => str(b) - str(a) || a.id - b.id).indexOf(t);
+    let g;
+    if (t.div === 0) g = er < 4 ? { k: "lib", pos: 4, txt: "terminar no G4 (vaga na Libertadores)" } : er < 10 ? { k: "top", pos: Math.floor(n / 2), txt: "terminar na metade de cima" } : { k: "stay", pos: n - 4, txt: "n\xE3o ser rebaixado" };
+    else if (t.div === 1) g = er < 6 ? { k: "up", pos: 4, txt: "subir para a S\xE9rie A (G4)" } : er < 12 ? { k: "top", pos: Math.floor(n / 2), txt: "terminar na metade de cima" } : { k: "stay", pos: n - 4, txt: "n\xE3o ser rebaixado" };
+    else g = er < 8 ? { k: "up", pos: 4, txt: "subir para a S\xE9rie B (G4)" } : { k: "top", pos: Math.floor(n / 2), txt: "terminar na metade de cima" };
+    W.goal[u] = Object.assign({ t: tid, season: W.season }, g);
   }
   const FORMS = ["4-4-2", "4-3-3", "3-5-2", "4-5-1", "5-3-2", "3-4-3", "5-4-1"];
   function autoXI(t, form) {
@@ -460,7 +490,8 @@
     const pickXI = (id) => moves[id] !== void 0 ? humanXI(team(id), moves[id]) : autoXI(team(id), pick(["4-4-2", "4-4-2", "4-3-3", "3-5-2", "4-5-1"]));
     const xh = pickXI(h), xa = pickXI(a);
     const sty = (id) => moves[id] !== void 0 ? STY[moves[id].st] ? moves[id].st : "e" : "e", trn = (id) => moves[id] !== void 0 ? moves[id].tr || "" : "";
-    return { h, a, comp, sc: [0, 0], xi: [xh.slice(), xa.slice()], used: [xh.slice(), xa.slice()], subs: [0, 0], ev: [], pen: null, yc: {}, inj: {}, st: [sty(h), sty(a)], tr: [trn(h), trn(a)] };
+    const tac = (id) => moves[id] !== void 0 && (moves[id].tac === "c" || moves[id].tac === "p") ? moves[id].tac : "n", gv = (id, k) => moves[id] !== void 0 ? moves[id][k] || 0 : 0;
+    return { h, a, comp, sc: [0, 0], xi: [xh.slice(), xa.slice()], used: [xh.slice(), xa.slice()], subs: [0, 0], ev: [], pen: null, yc: {}, inj: {}, st: [sty(h), sty(a)], tr: [trn(h), trn(a)], tac: [tac(h), tac(a)], cap: [gv(h, "cap"), gv(a, "cap")], pk: [gv(h, "pk"), gv(a, "pk")] };
   }
   function bench(m, s) {
     const t = team(s ? m.a : m.h);
@@ -487,10 +518,10 @@
   function playRange(m, a, b) {
     for (let min = a; min <= b; min++) {
       for (let s = 0; s < 2; s++) {
-        const A = power(m.xi[s], m.st && m.st[s], m.tr && m.tr[s], min), B = power(m.xi[1 - s], m.st && m.st[1 - s], m.tr && m.tr[1 - s], min);
+        const A = mpow(m, s, min), B = mpow(m, 1 - s, min);
         const x = A.att / Math.max(30, B.def) / 0.6;
-        let pr = 0.0135 * x * Math.sqrt(x) * (s === 0 ? 1.1 : 0.92);
-        if (pr > 0.06) pr = 0.06;
+        let pr = 0.0123 * x * Math.sqrt(x) * (s === 0 ? 1.1 : 0.92);
+        if (pr > 0.04) pr = 0.04;
         if (R() < pr) {
           const c = m.xi[s].filter((p) => p.p !== "G");
           if (c.length) {
@@ -512,7 +543,7 @@
             sc.g++;
             sc.mo = Math.min(3, (sc.mo || 0) + 1);
             const how = R();
-            ev(m, s, "g", `\u26BD GOL! ${sc.n} (${team(s ? m.a : m.h).s})${how < 0.08 ? " de p\xEAnalti" : how < 0.18 ? " de cabe\xE7a" : how < 0.26 ? " de fora da \xE1rea" : ""}`, min);
+            ev(m, s, "g", `\u26BD GOL! ${sc.n}${how < 0.1 ? " de cabe\xE7a" : how < 0.18 ? " de fora da \xE1rea" : ""}`, min);
           }
         } else if (R() < pr * 1.6) {
           const c = m.xi[s].filter((p) => p.p !== "G");
@@ -524,7 +555,8 @@
             else ev(m, s, "c", `\u{1F631} ${p.n} perde gol feito`, min);
           }
         }
-        if (R() < 0.028) {
+        if (R() < 22e-4 * (m.tac && m.tac[1 - s] === "p" ? 1.4 : 1)) penalty(m, s, min);
+        if (R() < 0.028 * (m.tac && m.tac[s] === "p" ? 1.5 : 1)) {
           const p = pick(m.xi[s]);
           m.yc[p.id] = (m.yc[p.id] || 0) + 1;
           if (m.yc[p.id] >= 2) red(m, s, p, "2\xBA amarelo", min);
@@ -567,6 +599,38 @@
       }
     }
   }
+  function mpow(m, s, min) {
+    const P = power(m.xi[s], m.st && m.st[s], m.tr && m.tr[s], min), tc = m.tac ? m.tac[s] : "n", op = m.st ? m.st[1 - s] : "e";
+    if (tc === "c") {
+      P.att *= op === "o" ? 1.14 : 0.96;
+      P.def *= 1.04;
+    } else if (tc === "p") {
+      P.att *= 1.06;
+      P.def *= 1.04;
+      if (min > 60) {
+        P.att *= 0.95;
+        P.def *= 0.95;
+      }
+    }
+    if (m.cap && m.cap[s] && m.xi[s].some((p) => p.id === m.cap[s])) {
+      P.att *= 1.025;
+      P.def *= 1.025;
+    }
+    return P;
+  }
+  function penalty(m, s, min) {
+    const c = m.xi[s].filter((p) => p.p !== "G");
+    if (!c.length) return;
+    const want = m.pk && m.pk[s] && c.find((p) => p.id === m.pk[s]);
+    const tk = want || c.slice().sort((x, y) => (y.p === "A") - (x.p === "A") || y.f - x.f)[0], gk = m.xi[1 - s].find((p) => p.p === "G");
+    ev(m, s, "c", `\u{1F3AF} P\xEAnalti! ${tk.n} vai bater`, min);
+    if (R() < 0.74 + (tk.f - (gk ? gk.f : 20)) / 120) {
+      m.sc[s]++;
+      tk.g++;
+      tk.mo = Math.min(3, (tk.mo || 0) + 1);
+      ev(m, s, "g", `\u26BD GOL de p\xEAnalti! ${tk.n}`, min);
+    } else ev(m, s, "c", gk && R() < 0.6 ? `\u{1F9E4} ${gk.n} defende o p\xEAnalti de ${tk.n}!` : `\u274C ${tk.n} perde o p\xEAnalti`, min);
+  }
   function finishMatch(m) {
     for (let s = 0; s < 2; s++) {
       const d = m.sc[s] - m.sc[1 - s];
@@ -576,7 +640,7 @@
         p.mo = Math.max(-3, Math.min(3, (p.mo || 0) + (d > 0 ? 1 : d < 0 ? -1 : 0)));
       }
     }
-    if (m.comp === "cup" && m.sc[0] === m.sc[1]) {
+    if ((m.comp === "cup" || m.comp === "lib") && m.sc[0] === m.sc[1]) {
       const a = str(team(m.h)), b = str(team(m.a));
       let ph = 0, pa = 0;
       for (let i = 0; i < 5; i++) {
@@ -592,6 +656,51 @@
       m.pen = [ph, pa];
     }
   }
+  function libRound(ms, moves) {
+    const st = W.lib.stage;
+    W.lib.hist.push(ms.map((m) => ({ h: m.h, a: m.a, sc: m.sc.slice(), pen: m.pen })));
+    W.lib.alive = ms.map(winner);
+    const prize = [3, 6, 0][st];
+    for (const id of W.lib.alive) team(id).cash += prize;
+    for (const m of ms) {
+      const w = winner(m), l = w === m.h ? m.a : m.h;
+      if (moves[w] !== void 0 && st < 2) news(w, `\u{1F30E} Libertadores: classificado! (${LIBN[st]}, +${fmt(prize)})`);
+      if (moves[l] !== void 0) news(l, `\u{1F30E} Libertadores: eliminado (${LIBN[st]}).`);
+    }
+    W.lib.stage++;
+    if (W.lib.alive.length === 1) libChamp(W.lib.alive[0]);
+  }
+  function libChamp(id) {
+    W.lib.champ = id;
+    team(id).cash += 20;
+    W.honors.push({ season: W.season, comp: "Libertadores", team: id });
+    news(-1, `\u{1F30E} ${team(id).n} \xE9 campe\xE3o da Libertadores ${W.season}!`);
+    if (W._humans && W._humans[id]) news(id, "\u{1F30E} CAMPE\xC3O DA LIBERTADORES! (+R$ 20 mi)");
+  }
+  function libSim() {
+    while (W.lib.alive.length > 1) {
+      const al = W.lib.alive, hist = [], nx = [];
+      for (let i = 0; i + 1 < al.length; i += 2) {
+        const a = team(al[i]), b = team(al[i + 1]), sa = str(a), sb = str(b), g = [0, 0];
+        for (let k = 0; k < 2; k++) {
+          const x = k ? sb : sa, y = k ? sa : sb;
+          for (let mn = 0; mn < 6; mn++) if (R() < 0.13 * (x / y) * (x / y)) g[k]++;
+        }
+        let pen = null;
+        if (g[0] === g[1]) {
+          pen = [3 + (R() < 0.5 ? 1 : 0), 3];
+          if (R() < 0.5) pen = [pen[1], pen[0] + 1];
+        }
+        const w = g[0] > g[1] || pen && pen[0] > pen[1] ? a.id : b.id;
+        hist.push({ h: a.id, a: b.id, sc: g, pen });
+        nx.push(w);
+      }
+      W.lib.hist.push(hist);
+      W.lib.alive = nx;
+      W.lib.stage++;
+    }
+    libChamp(W.lib.alive[0]);
+  }
   const winner = (m) => m.sc[0] > m.sc[1] || m.sc[0] === m.sc[1] && m.pen && m.pen[0] > m.pen[1] ? m.h : m.a;
   function standing(dv) {
     return W.teams.filter((t) => t.div === dv).map((t) => Object.assign({ id: t.id }, W.tab[t.id])).sort((a, b) => b.P - a.P || b.V - a.V || b.GP - b.GC - (a.GP - a.GC) || b.GP - a.GP || a.id - b.id);
@@ -603,12 +712,19 @@
     R = seeded(H(W.seed, "md", W.md));
     const tids = Object.keys(moves).map(Number).sort((a, b) => a - b);
     mkSnap();
+    if (W._trades) {
+      applyTrades(W._trades);
+      W._trades = null;
+    }
     for (const tid of tids) applyMoves(tid, moves[tid]);
     refillAI();
     const ms = [];
     if (sd.cup !== void 0) {
       const al = W.cup.alive;
       for (let i = 0; i + 1 < al.length; i += 2) ms.push(newMatch(al[i], al[i + 1], "cup", moves));
+    } else if (sd.lib !== void 0) {
+      const al = W.lib.alive;
+      for (let i = 0; i + 1 < al.length; i += 2) ms.push(newMatch(al[i], al[i + 1], "lib", moves));
     } else {
       for (const dv of [0, 1, 2]) {
         const r = dv === 2 ? sd.c : sd.ab;
@@ -698,6 +814,8 @@
         W.honors.push({ season: W.season, comp: "Copa", team: W.cup.champ });
       }
       W.cup.stage++;
+    } else if (sd.lib !== void 0) {
+      libRound(ms, moves);
     } else {
       for (const m of ms) {
         const dv = +m.comp[2], H_ = W.tab[m.h], A_ = W.tab[m.a], x = m.sc[0], y = m.sc[1];
@@ -735,7 +853,8 @@
         let pf = 1.6 - 0.6 * ht.price / REFP[ht.div];
         if (pf < 0.05) pf = 0.05;
         if (pf > 1.3) pf = 1.3;
-        let dem = 0.3 + ht.fan * 0.06 + (10 - pos) / 60;
+        const fw = (W.tab[ht.id].form.match(/V/g) || []).length - (W.tab[ht.id].form.match(/D/g) || []).length, big = str(team(m.a)) > str(ht) + 2 || team(m.a).fan >= 8;
+        let dem = 0.3 + ht.fan * 0.06 + (10 - pos) / 60 + fw * 0.03 + (big ? 0.12 : 0);
         if (dem > 1) dem = 1;
         if (dem < 0.1) dem = 0.1;
         const att = Math.round(Math.min(ht.cap, ht.cap * dem * pf * (team(m.a).fan > 7 ? 1.1 : 1)));
@@ -752,8 +871,9 @@
         if (!played[t.id]) continue;
         let w = 0;
         for (const p of t.pl) w += wage(p);
-        t.cash += TV[t.div] - w / 1e3;
-        t.lastFin = { w: w / 1e3, tv: TV[t.div] };
+        const sp = t.spon || 0;
+        t.cash += TV[t.div] + sp - w / 1e3;
+        t.lastFin = { w: w / 1e3, tv: TV[t.div], sp };
       }
       if (sd.c === 23) for (const t of W.teams) for (const p of t.pl) {
         if (p.a <= 22 && R() < 0.5) p.f++;
@@ -786,8 +906,14 @@
       }
     }
     jobsAfter(ms, sd);
+    W.rec = W.rec || {};
+    for (const m of ms) {
+      const d = Math.abs(m.sc[0] - m.sc[1]), g = m.sc[0] + m.sc[1];
+      if (!W.rec.win || d > W.rec.win.d || d === W.rec.win.d && g > W.rec.win.g) W.rec.win = { d, g, txt: `${team(m.h).n} ${m.sc[0]}\xD7${m.sc[1]} ${team(m.a).n}`, season: W.season };
+      if (!W.rec.goals || g > W.rec.goals.g) W.rec.goals = { g, txt: `${team(m.h).n} ${m.sc[0]}\xD7${m.sc[1]} ${team(m.a).n}`, season: W.season };
+    }
     W.md++;
-    const last = { md: W.md - 1, cup: sd.cup, c: sd.c, ab: sd.ab, ms: ms.map((m) => ({ h: m.h, a: m.a, comp: m.comp, sc: m.sc, pen: m.pen, ev: m.ev })) };
+    const last = { md: W.md - 1, cup: sd.cup, lib: sd.lib, c: sd.c, ab: sd.ab, ms: ms.map((m) => ({ h: m.h, a: m.a, comp: m.comp, sc: m.sc, pen: m.pen, ev: m.ev })) };
     W.last = last;
     if (W.md - W.s0 >= W.sched.length) endSeason(moves);
     return { phase: "B", last };
@@ -800,6 +926,7 @@
     return r.sort((a, b) => b.p.g - a.p.g || a.p.id - b.p.id).slice(0, 15);
   }
   function endSeason(moves) {
+    var _a;
     R = seeded(H(W.seed, "end", W.season));
     const st = [0, 1, 2].map(standing);
     const sum = { season: W.season, champ: [st[0][0].id, st[1][0].id, st[2][0].id], cup: W.cup.champ, up: [], down: [], final: st.map((s) => s.map((x) => x.id)), scorers: [0, 1, 2].map((d) => {
@@ -811,36 +938,36 @@
     st[0].forEach((x, i) => team(x.id).cash += prizes[0][i]);
     st[1].forEach((x, i) => team(x.id).cash += prizes[1][i]);
     st[2].forEach((x, i) => team(x.id).cash += Math.max(0.3, 3 - i * 0.12));
+    if (W.lib) {
+      if (W.lib.champ == null) libSim();
+      sum.lib = { rounds: W.lib.hist.map((r, i) => ({ rn: LIBN[i], games: r.map((g) => ({ a: team(g.h).n, b: team(g.a).n, g: g.sc, pen: g.pen ? team(g.pen[0] > g.pen[1] ? g.h : g.a).n : null })) })), champ: team(W.lib.champ).n, champId: W.lib.champ, live: W.lib.live };
+    }
+    W.libq = st[0].slice(0, 4).map((x) => x.id);
     {
-      const FOR = [["River Plate", 40], ["Boca Juniors", 39], ["Pe\xF1arol", 35], ["Nacional-URU", 34], ["Racing", 37], ["Olimpia", 33], ["LDU Quito", 34], ["Colo-Colo", 33], ["Estudiantes", 36], ["Independiente del Valle", 35]];
-      const fo = shuffle(FOR.slice()).slice(0, 4).map((x) => ({ n: x[0], s: x[1] + ri(-1, 1), f: 1 }));
-      let al = st[0].slice(0, 4).map((x) => ({ id: x.id, n: team(x.id).n, s: str(team(x.id)) }));
-      al = shuffle(al.concat(fo));
-      const rounds = [];
-      for (const rn of ["Quartas", "Semifinal", "Final"]) {
-        const nx = [], games = [];
-        for (let i = 0; i < al.length; i += 2) {
-          const a = al[i], b = al[i + 1];
-          const g = [0, 0];
-          for (let k = 0; k < 2; k++) {
-            const sa = k ? b.s : a.s, sb = k ? a.s : b.s;
-            for (let mn = 0; mn < 6; mn++) if (R() < 0.13 * (sa / sb) * (sa / sb)) g[k]++;
-          }
-          let w = g[0] > g[1] ? a : g[1] > g[0] ? b : R() < 0.5 + (a.s - b.s) / 40 ? a : b;
-          games.push({ a: a.n, b: b.n, g, pen: g[0] === g[1] ? w.n : null });
-          nx.push(w);
-        }
-        rounds.push({ rn, games });
-        al = nx;
-      }
-      const ch = al[0];
-      sum.lib = { rounds, champ: ch.n, champId: ch.id == null ? null : ch.id };
-      if (ch.id != null) {
-        team(ch.id).cash += 20;
-        W.honors.push({ season: W.season, comp: "Libertadores", team: ch.id });
-      }
-      news(-1, `\u{1F30E} ${ch.n} \xE9 campe\xE3o da Libertadores ${W.season}!`);
-      for (const x of st[0].slice(0, 4)) if (moves[x.id] !== void 0) news(x.id, ch.id === x.id ? "\u{1F30E} CAMPE\xC3O DA LIBERTADORES! (+R$ 20 mi)" : "\u{1F30E} Libertadores: " + rounds.map((r) => r.games.find((g) => g.a === team(x.id).n || g.b === team(x.id).n)).filter(Boolean).map((g) => `${g.a} ${g.g[0]}\xD7${g.g[1]} ${g.b}`).join(" \xB7 "));
+      const all = [];
+      for (const t of W.teams) if (t.div < 3) for (const p of t.pl) all.push([p, t]);
+      const el = all.filter(([p]) => p.j >= 12), sc = ([p, t]) => p.f + p.g * 0.5 + (3 - t.div) * 1.5 + (standing(t.div).findIndex((x) => x.id === t.id) < 4 ? 2 : 0);
+      const best = (arr, f) => arr.slice().sort((x, y) => f(y) - f(x) || x[0].id - y[0].id)[0], o = (x) => x ? { n: x[0].n, t: x[1].id, p: x[0].p, f: x[0].f, g: x[0].g, a: x[0].a } : null;
+      const sel = [];
+      for (const [pp, k] of [["G", 1], ["D", 4], ["M", 4], ["A", 2]]) sel.push(...el.filter(([p]) => p.p === pp).sort((x, y) => sc(y) - sc(x) || x[0].id - y[0].id).slice(0, k).map(o));
+      sum.awards = { craque: o(best(el, sc)), art: o(best(all, (x) => x[0].g * 100 + x[0].f)), rev: o(best(el.filter(([p]) => p.a <= 21), sc)), gk: o(best(el.filter(([p]) => p.p === "G"), sc)), sel };
+      W.rec = W.rec || {};
+      const a1 = sum.awards.art;
+      if (a1 && (!W.rec.art || a1.g > W.rec.art.g)) W.rec.art = { n: a1.n, g: a1.g, t: a1.t, season: W.season };
+    }
+    for (const u in W.goal || {}) {
+      const g = W.goal[u];
+      if (W.job[u] !== g.t) continue;
+      const t = team(g.t);
+      const pos = st[t.div].findIndex((x) => x.id === g.t);
+      const met = pos >= 0 && pos < g.pos;
+      W.conf[u] = Math.max(0, Math.min(100, ((_a = W.conf[u]) != null ? _a : 60) + (met ? 20 : -25)));
+      if (met) {
+        const b = [8, 4, 2][t.div] || 2;
+        t.cash += b;
+        jnews(u, `\u{1F3AF} Meta cumprida: ${g.txt}! A diretoria pagou um b\xF4nus de ${fmt(b)}.`);
+      } else jnews(u, `\u{1F3AF} Meta n\xE3o cumprida (${g.txt}). A diretoria est\xE1 decepcionada.`);
+      (W.metas = W.metas || {})[u] = (W.metas[u] || []).concat({ season: W.season, t: g.t, txt: g.txt, met });
     }
     const aDown = st[0].slice(-4).map((x) => x.id), bUp = st[1].slice(0, 4).map((x) => x.id), bDown = st[1].slice(-4).map((x) => x.id), cUp = st[2].slice(0, 4).map((x) => x.id);
     for (const id of aDown) team(id).div = 1;
@@ -957,6 +1084,7 @@
     W.car = W.car || {};
     const carIn = (u, t) => {
       (W.car[u] = W.car[u] || []).push({ t, s: W.season, J: 0, V: 0, E: 0, D: 0 });
+      setGoal(u, t);
     }, carOut = (u, why) => {
       const c = W.car[u];
       if (c && c.length && c[c.length - 1].out == null) c[c.length - 1].out = why + " " + W.season;
@@ -1005,7 +1133,51 @@
       const m = p.moves && p.moves[md];
       mv[t] = moved[uid] || !m || m.job != null && !m.xi ? { f: "4-4-2" } : m;
     }
+    W._trades = tradesFor(players);
     return stepA(mv);
+  }
+  function tradesFor(players) {
+    const md = W.md, act = active(players), out = [];
+    const own = {}, ow = owners(players);
+    for (const t in ow) own[ow[t].uid] = +t;
+    for (const p of act) {
+      const tm = p.moves && p.moves["t" + md];
+      if (!tm || !tm.props) continue;
+      for (const pr of tm.props) {
+        const q = act.find((x) => x.uid === pr.to);
+        if (!q || own[p.uid] == null || own[q.uid] == null) continue;
+        const am = q.moves && q.moves["a" + md];
+        if (am && am.acc && am.acc.indexOf(pr.id) >= 0) out.push({ id: pr.id, from: own[p.uid], to: own[q.uid], give: (pr.give || []).slice(0, 5), get: (pr.get || []).slice(0, 5), cash: Math.max(-50, Math.min(50, +pr.cash || 0)), pn: p.coach, qn: q.coach });
+      }
+    }
+    return out.sort((a, b) => a.id < b.id ? -1 : 1);
+  }
+  function applyTrades(list, only) {
+    const done = [];
+    for (const tr of list) {
+      if (only != null && tr.from !== only && tr.to !== only) continue;
+      const A = team(tr.from), B = team(tr.to);
+      if (!A || !B || A === B) continue;
+      const g = tr.give.map((id) => A.pl.find((p) => p.id === id)), k = tr.get.map((id) => B.pl.find((p) => p.id === id));
+      if (g.some((x) => !x) || k.some((x) => !x)) continue;
+      const na = A.pl.length - g.length + k.length, nb = B.pl.length - k.length + g.length;
+      if (na < 16 || nb < 16 || na > 30 || nb > 30 || A.cash - tr.cash < -5 || B.cash + tr.cash < -5) continue;
+      for (const p of g) {
+        A.pl.splice(A.pl.indexOf(p), 1);
+        B.pl.push(p);
+      }
+      for (const p of k) {
+        B.pl.splice(B.pl.indexOf(p), 1);
+        A.pl.push(p);
+      }
+      A.cash -= tr.cash;
+      B.cash += tr.cash;
+      const txt = `\u{1F91D} Neg\xF3cio fechado entre ${A.n} e ${B.n}: ${g.map((p) => p.n).join(", ") || "\u2014"} \u21C4 ${k.map((p) => p.n).join(", ") || "\u2014"}${tr.cash ? ` + ${fmt(Math.abs(tr.cash))} (${tr.cash > 0 ? A.s : B.s} pagou)` : ""}`;
+      news(A.id, txt);
+      news(B.id, txt);
+      done.push(tr.id);
+    }
+    return done;
   }
   function jnews(uid, s) {
     W.news.unshift({ t: -2, u: uid, s, md: W.md });
@@ -1065,6 +1237,7 @@
       if (W.since[u] == null) W.since[u] = W.md;
       if (c <= 10 && J >= 6 && W.md - W.since[u] >= 6 && pos >= n - 6) {
         if (cr) cr.out = "demitido " + W.season;
+        if (W.goal) delete W.goal[u];
         W.job[u] = null;
         W.conf[u] = 50;
         W.offers[u] = [];
@@ -1095,7 +1268,7 @@
     }
     return W;
   }
-  G.T98E = { renewCost, jobless, active, fillXI, mkSnap, initWorld, rebuild, canStep, stepFrom, owners, stepA, stepB, halfNeeded, applyMoves, bench: (m, s) => bench(m, s), get W() {
+  G.T98E = { tradesFor, applyTrades, LIBN, setGoal, renewCost, jobless, active, fillXI, mkSnap, initWorld, rebuild, canStep, stepFrom, owners, stepA, stepB, halfNeeded, applyMoves, bench: (m, s) => bench(m, s), get W() {
     return W;
   }, set W(v) {
     W = v;

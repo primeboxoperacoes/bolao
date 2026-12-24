@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#eef2ef;--card:#fff;--ink:#0e1a13;--mut:#5a6b61;--line:#dde6e0;--soft:#f4f8f5;--g:#0a7d42;--gd:#06502b;--y:#ffd400;--r:#d62828;--hi:#fff8cc;--hu:#e7f1ff}@media(prefers-color-scheme:dark){:root{--bg:#0a130e;--card:#12201a;--ink:#e7f0ea;--mut:#93ab9c;--line:#22362a;--soft:#182a21;--hi:#3a3510;--hu:#14263d}}
+:root{color-scheme:light;--bg:#eef2ef;--card:#fff;--ink:#0e1a13;--mut:#5a6b61;--line:#dde6e0;--soft:#f4f8f5;--g:#0a7d42;--gd:#06502b;--y:#ffd400;--r:#d62828;--hi:#fff8cc;--hu:#e7f1ff}html[data-theme=dark]{color-scheme:dark;--bg:#0d3321;--card:#12422b;--ink:#eef7f1;--mut:#a7c9b4;--line:#235c3f;--soft:#174d33;--hi:#4d4512;--hu:#1b3f5e}html[data-theme=light]{color-scheme:light}#thm{position:fixed;right:8px;bottom:8px;z-index:55;border-radius:999px;padding:6px 9px;font-size:15px;opacity:.8;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -71,11 +71,17 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
 .kpi .k{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
 .kpi .k b{display:block;font:800 22px/1 "Barlow Condensed",sans-serif}
 .kpi .k span{font-size:12px;color:var(--mut)}
-.evg{font-weight:700}.evc{opacity:.75}.sub{display:block;font-size:11.5px;color:var(--mut,#667);font-weight:500;margin-top:1px}@media(max-width:600px){.sq td:nth-child(7),.sq th:nth-child(7),.sq td:nth-child(8),.sq th:nth-child(8),.sq td:nth-child(10),.sq th:nth-child(10),.sq td:nth-child(9),.sq th:nth-child(9),.mk td:nth-child(7),.mk th:nth-child(7),.mk td:nth-child(5),.mk th:nth-child(5),.sq td:nth-child(5),.sq th:nth-child(5){display:none}.sq td,.sq th,.mk td,.mk th{padding:6px 4px}.mk td:nth-child(2),.sq td:nth-child(3){white-space:normal}.mk button.sm,.sq button.sm{padding:6px 8px;min-width:0}.tb{font-size:22px}table{font-size:13px}td,th{padding:6px}.games .g{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);padding:7px 8px}.games .sc{font-size:21px}.hero{min-height:200px}}
+.field{background:repeating-linear-gradient(0deg,#0b7a40 0 34px,#0a7039 34px 68px);border-radius:14px;padding:10px 6px;margin:6px 0;border:2px solid rgba(255,255,255,.35)}.frow{display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;margin:8px 0}.pch{display:inline-flex;flex-direction:column;align-items:center;gap:1px;min-width:64px;padding:4px 6px;border-radius:10px;background:rgba(255,255,255,.92);color:#0e1a13;border:2px solid transparent;font-size:11px;line-height:1.1}.pch b{font-size:12px;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pch.sel{border-color:#ffd400;box-shadow:0 0 0 3px rgba(255,212,0,.5)}.pch.bn{background:var(--card);color:var(--ink);border-color:var(--line)}.benchrow{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px}.evg{font-weight:700}.evc{opacity:.75}.sub{display:block;font-size:11.5px;color:var(--mut,#667);font-weight:500;margin-top:1px}@media(max-width:600px){.sq td:nth-child(7),.sq th:nth-child(7),.sq td:nth-child(8),.sq th:nth-child(8),.sq td:nth-child(10),.sq th:nth-child(10),.sq td:nth-child(9),.sq th:nth-child(9),.mk td:nth-child(7),.mk th:nth-child(7),.mk td:nth-child(5),.mk th:nth-child(5),.sq td:nth-child(5),.sq th:nth-child(5){display:none}.sq td,.sq th,.mk td,.mk th{padding:6px 4px}.mk td:nth-child(2),.sq td:nth-child(3){white-space:normal}.mk button.sm,.sq button.sm{padding:6px 8px;min-width:0}.tb{font-size:22px}table{font-size:13px}td,th{padding:6px}.games .g{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);padding:7px 8px}.games .sc{font-size:21px}.hero{min-height:200px}}
 </style>
 </head>
 <body>
-<div id="app"><div class="win"><div class="tb">RDM Soccer</div><div class="body">Carregando…</div></div></div>
+<button id="thm" onclick="T.theme()" aria-label="Fundo claro ou escuro" title="Fundo claro ou escuro">🌗</button><div id="app"><div class="win"><div class="tb">RDM Soccer</div><div class="body">Carregando…</div></div></div>
+<script>try {
+  document.documentElement.setAttribute("data-theme", localStorage.getItem("rdm_theme") || "dark");
+} catch (e) {
+  document.documentElement.setAttribute("data-theme", "dark");
+}
+</script>
 <script>if (typeof structuredClone !== "function") window.structuredClone = function(o) {
   return JSON.parse(JSON.stringify(o));
 };
@@ -85,8 +91,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   if (a && a.innerText.indexOf("Carregando") >= 0) a.innerHTML = '<div style="padding:20px;font-family:sans-serif"><b>RDM Soccer n\xE3o abriu neste aparelho.</b><br>Atualize o sistema (Ajustes \u203A Geral \u203A Atualiza\xE7\xE3o de Software) ou use outro navegador.<br><small style="color:#888">Erro: ' + String(m).replace(/</g, "&lt;") + " (linha " + l + ")</small></div>";
 };
 </script>
-<script src="squads.js?v=8"></script>
-<script src="engine.js?v=8"></script>
+<script src="squads.js?v=9"></script>
+<script src="engine.js?v=9"></script>
 <script>{
   let crest2 = function(t, sz) {
     const a = t.c1, b = t.c2 === a ? "#ffffff" : t.c2, k = (t.s.charCodeAt(0) * 7 + t.s.charCodeAt(1) * 3 + (t.s.charCodeAt(2) || 0)) % 6, id = "c" + t.id + "_" + sz;
@@ -106,7 +112,9 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     modal2("\u2699\uFE0F Regras da sala", `<p class="small muted">Valem para todos os t\xE9cnicos da sala. S\xF3 voc\xEA, que criou a sala, pode mudar.</p>
   <b>Velocidade das partidas</b><div class="row" style="margin:6px 0 10px">${SPEEDS.map(([v, n]) => `<button class="${c.speed === v ? "on" : ""}" onclick="T.setCfg({speed:${v}})">${n}</button>`).join("")}</div>
   <b>Bot\xE3o \u201CPular\u201D nas partidas</b><div class="row" style="margin:6px 0 4px"><button class="${!c.skip ? "on" : ""}" onclick="T.setCfg({skip:false})">N\xE3o permitir</button><button class="${c.skip ? "on" : ""}" onclick="T.setCfg({skip:true})">Permitir</button></div>
-  <p class="small muted">Sem o \u201CPular\u201D, todo mundo v\xEA os gols no mesmo ritmo e ningu\xE9m fica sabendo o resultado antes.</p><div class="row"><button onclick="T.close()">Fechar</button></div>`);
+  <p class="small muted">Sem o \u201CPular\u201D, todo mundo v\xEA os gols no mesmo ritmo e ningu\xE9m fica sabendo o resultado antes.</p>
+  <b>Prazo para confirmar a rodada</b><div class="row" style="margin:6px 0 4px">${[[0, "Sem prazo"], [2, "2 min"], [5, "5 min"], [10, "10 min"]].map(([v, n]) => `<button class="${c.limit === v ? "on" : ""}" onclick="T.setCfg({limit:${v}})">${n}</button>`).join("")}</div>
+  <p class="small muted">O rel\xF3gio come\xE7a quando o primeiro t\xE9cnico confirma. Quem n\xE3o confirmar a tempo joga com a escala\xE7\xE3o autom\xE1tica. No intervalo, o prazo \xE9 metade. O aparelho de quem criou a sala precisa estar com o jogo aberto.</p><div class="row"><button onclick="T.close()">Fechar</button></div>`);
   }, onRoomsUpdate2 = function() {
     if (!inRoom() || !ROOMS) return;
     const r = ROOMS.find((x) => x.code === ROOM.code);
@@ -181,11 +189,20 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     const t = myTeamId2();
     PLOG = { sold: [], bought: [], fail: [] };
     if (!REAL.pend) E.mkSnap();
-    if (t != null && P && !REAL.pend && ((P.buy || []).length || (P.sell || []).length || P.ex || (P.loan || []).length || (P.ren || []).length)) {
+    let TR = [];
+    if (t != null && !REAL.pend) {
+      try {
+        TR = E.tradesFor(PLAYERS).filter((x) => x.from === t || x.to === t);
+      } catch (e) {
+        TR = [];
+      }
+    }
+    if (t != null && !REAL.pend && (TR.length || P && ((P.buy || []).length || (P.sell || []).length || P.ex || (P.loan || []).length || (P.ren || []).length))) {
       const V = structuredClone(REAL);
       E.W = V;
       try {
-        E.applyMoves(t, { pr: P.pr, ex: P.ex, buy: P.buy || [], sell: P.sell || [], loan: P.loan || [], ren: P.ren || [] }, PLOG);
+        PLOG.traded = E.applyTrades(TR, t);
+        if (P) E.applyMoves(t, { pr: P.pr, ex: P.ex, buy: P.buy || [], sell: P.sell || [], loan: P.loan || [], ren: P.ren || [] }, PLOG);
       } catch (e) {
         console.error(e);
         E.W = REAL;
@@ -200,6 +217,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     if (!P || P._k !== pkey2()) {
       P = lsGet(pkey2()) || { xi: null, f: lsGet("t98_f_" + ROOM.code + ME) || "4-4-2", st: lsGet("t98_st_" + ROOM.code + ME) || "e", tr: lsGet("t98_tr_" + ROOM.code + ME) || "", pr: t.price, ex: 0, buy: [], sell: [], loan: [], ren: [] };
       P._k = pkey2();
+      const tc = lsGet("t98_tac_" + ROOM.code + ME);
+      if (tc && !P.tac) Object.assign(P, tc);
     }
     P.loan = P.loan || [];
     P.ren = P.ren || [];
@@ -210,6 +229,22 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   }, saveP2 = function() {
     if (P) lsSet(P._k, P);
     makePreview2();
+  }, deadlineInfo2 = function() {
+    if (!inRoom() || !cfg().limit || !E.W) return null;
+    const md = W().md, half = !!W().pend;
+    let parts, key;
+    if (half) {
+      const need = E.halfNeeded(), o = E.owners(PLAYERS);
+      parts = Object.keys(need).map((t) => o[t]).filter(Boolean);
+      key = md + "h";
+    } else {
+      parts = localAll2();
+      key = String(md);
+    }
+    const ts = parts.map((p) => p.moves && p.moves[key] && p.moves[key].ts).filter(Boolean);
+    if (!ts.length) return null;
+    const lim = cfg().limit * 6e4 * (half ? 0.5 : 1), left = Math.min(...ts) + lim - Date.now(), miss = parts.filter((p) => !(p.moves && p.moves[key]));
+    return { left, miss, key, half };
   }, askBell2 = function() {
     if (!("Notification" in window)) return msg2("Este aparelho n\xE3o permite notifica\xE7\xF5es; o aviso ser\xE1 som e vibra\xE7\xE3o com o jogo aberto.");
     Notification.requestPermission().then((r) => {
@@ -516,6 +551,10 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   <div class="grid">${list}</div>`));
   }, nextInfo2 = function(t) {
     const sd = E.cur();
+    if (sd.lib !== void 0) {
+      const al = W().lib.alive, i = al.indexOf(t.id);
+      return i < 0 ? `Libertadores \u2014 ${E.LIBN[W().lib.stage]} (seu time n\xE3o est\xE1 na disputa; data sem jogo)` : `\u{1F30E} Libertadores \u2014 ${E.LIBN[W().lib.stage]}: x ${team(al[i ^ 1]).n} (${i % 2 ? "fora" : "casa"})`;
+    }
     if (sd.cup !== void 0) {
       const al = W().cup.alive, i = al.indexOf(t.id);
       return i < 0 ? `Copa \u2014 ${E.CUPN[W().cup.stage]} (voc\xEA foi eliminado; data sem jogo)` : `Copa \u2014 ${E.CUPN[W().cup.stage]}: x ${team(al[i ^ 1]).n} (${i % 2 ? "fora" : "casa"})`;
@@ -533,7 +572,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
       return `<tr><td>${badge(team(+tid))}</td><td>${esc(p.coach)}${p.uid === ME && MODE === "room" ? " (voc\xEA)" : ""}</td><td>${rd ? '<span class="ok">\u2705 pronto</span>' : '<span class="wait">\u23F3 escalando</span>'}</td><td>${isOwner && p.uid !== ME && !rd ? `<button class="sm" onclick="T.kick('${esc(p.uid)}')">Virar CPU</button>` : ""}</td></tr>`;
     }).join("");
     const inv = MODE === "room" && !window.claude ? location.origin + location.pathname + "?sala=" + encodeURIComponent(ROOM.code) : "";
-    return `${inv ? `<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>` : ""}<h2>${MODE === "room" ? "Jogadores na sala " + esc(ROOM.code) : "T\xE9cnicos"}</h2><div class="sunk scroll"><table>${rows}${jl}</table></div>${inRoom() ? `<div class="row small" style="margin-top:6px"><span class="muted">Regras da sala: velocidade <b>${spdName()}</b> \xB7 pular <b>${cfg().skip ? "permitido" : "n\xE3o permitido"}</b></span>${isRoomOwner() ? `<button class="sm" onclick="T.rcfg()">\u2699\uFE0F Mudar</button>` : ""}</div>` : ""}${MODE === "room" && "Notification" in window && !lsGet("rdm_bell") ? `<div class="row" style="margin-top:6px"><button class="sm" onclick="T.bell()">\u{1F514} Avisar quando for minha vez</button></div>` : ""}<p class="small muted">A rodada come\xE7a quando todos estiverem prontos.${isOwner ? " Como criador da sala, voc\xEA pode passar para o computador quem sumiu." : ""}</p>`;
+    return `${inv ? `<div class="sunk pad" style="margin-top:10px"><b>Convide pelo link:</b><br><span class="small" style="word-break:break-all">${esc(inv)}</span><div class="row" style="margin-top:6px"><button class="sm" onclick="T.copyInv()">Copiar link</button><span id="cpok" class="small ok"></span></div></div>` : ""}<h2>${MODE === "room" ? "Jogadores na sala " + esc(ROOM.code) : "T\xE9cnicos"}</h2><div class="sunk scroll"><table>${rows}${jl}</table></div>${inRoom() ? `<div class="row small" style="margin-top:6px"><span class="muted">Regras da sala: velocidade <b>${spdName()}</b> \xB7 pular <b>${cfg().skip ? "permitido" : "n\xE3o permitido"}</b> \xB7 prazo <b>${cfg().limit ? cfg().limit + " min" : "sem prazo"}</b></span>${isRoomOwner() ? `<button class="sm" onclick="T.rcfg()">\u2699\uFE0F Mudar</button>` : ""}</div>` : ""}${MODE === "room" && "Notification" in window && !lsGet("rdm_bell") ? `<div class="row" style="margin-top:6px"><button class="sm" onclick="T.bell()">\u{1F514} Avisar quando for minha vez</button></div>` : ""}<p class="small muted">A rodada come\xE7a quando todos estiverem prontos.${isOwner ? " Como criador da sala, voc\xEA pode passar para o computador quem sumiu." : ""}</p>`;
   }, home2 = function() {
     view = "home";
     const t = my2();
@@ -556,8 +595,9 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     render2(win(`T\xE9cnico ${esc(myPlayer2().coach)}`, `
   <div class="kpi" style="margin-bottom:10px"><div class="row" style="flex:1 1 200px">${badge(t, 1)} <b style="font:800 24px/1 'Barlow Condensed',sans-serif">${esc(t.n)}</b></div><div class="k"><b>${pos}\xBA</b><span>${E.DIVN[t.div]}</span></div><div class="k"><b>${fm(t.cash)}</b><span>Caixa</span></div></div>
   <div class="sunk pad" style="margin-bottom:8px"><b>Pr\xF3ximo:</b> ${esc(nextInfo2(t))}<br><span class="muted small">Temporada ${W().season} \xB7 data ${W().md - W().s0 + 1} de ${W().sched.length} \xB7 esquema ${esc(pd.f)}${pd.buy.length || pd.sell.length ? ` \xB7 nesta data: ${pd.buy.length} contrata\xE7\xE3o(\xF5es), ${pd.sell.length} venda(s)` : ""}</span></div>
-  <div class="grid"><button class="go" onclick="T.confirm()">${MODE === "room" ? "Pronto! Avan\xE7ar rodada" : PLAYERS.length > 1 ? "Pronto! Passar a vez" : "Jogar rodada"}</button>${btn("squad", "Elenco e escala\xE7\xE3o")}${btn("table", "Classifica\xE7\xE3o")}${btn("results", "Resultados")}${btn("cup", "Copa")}${btn("market", "Mercado")}${btn("finance", "Finan\xE7as")}${btn("scorers", "Artilharia")}${btn("car", "T\xE9cnicos")}${CANMOVE() ? `<button onclick="T.device()">\u{1F4F1} Outro aparelho</button>` : ""}<button onclick="T.lobby()">Sair</button></div>
+  <div class="grid"><button class="go" onclick="T.confirm()">${MODE === "room" ? "Pronto! Avan\xE7ar rodada" : PLAYERS.length > 1 ? "Pronto! Passar a vez" : "Jogar rodada"}</button>${btn("squad", "Elenco e escala\xE7\xE3o")}${btn("table", "Classifica\xE7\xE3o")}${btn("results", "Resultados")}${btn("cup", "Copa")}${btn("market", "Mercado")}${btn("finance", "Finan\xE7as")}${btn("scorers", "Artilharia")}${btn("car", "T\xE9cnicos")}${btn("troph", "Trof\xE9us")}${CANMOVE() ? `<button onclick="T.device()">\u{1F4F1} Outro aparelho</button>` : ""}<button onclick="T.lobby()">Sair</button></div>
   ${styleBox2(pd)}
+  ${tradeBox2()}
   ${boardBox2(t)}
   ${chatBox2()}
   ${rosterBox2()}
@@ -571,7 +611,12 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     return c == null ? 60 : c;
   }, boardBox2 = function(t) {
     const c = confOf2(), col = c >= 60 ? "#16a34a" : c >= 30 ? "#eab308" : "#dc2626", of = myOffers2();
+    const g = (W().goal || {})[ME];
     return `<div class="sunk pad" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>Diretoria</b><span class="small">confian\xE7a <b>${c}%</b></span></div>
+  ${g && g.t === t.id ? `<div class="small" style="margin:4px 0">\u{1F3AF} Meta de ${g.season}: <b>${esc(g.txt)}</b>${(() => {
+      const st = E.standing(t.div), p = st.findIndex((x) => x.id === t.id);
+      return ` \xB7 hoje: ${p + 1}\xBA ${p < g.pos ? "\u2705" : "\u274C"}`;
+    })()}</div>` : ""}
   <div style="height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0"><div style="height:100%;width:${c}%;background:${col}"></div></div>
   <span class="small muted">${c >= 75 ? "A diretoria est\xE1 muito satisfeita. Bons resultados atraem convites de clubes maiores." : c >= 40 ? "Situa\xE7\xE3o est\xE1vel. Vit\xF3rias aumentam a confian\xE7a, derrotas diminuem." : c >= 20 ? "\u26A0\uFE0F Press\xE3o! Mais derrotas e voc\xEA pode ser demitido." : "\u{1F525} Cargo por um fio: a pr\xF3xima derrota pode custar o emprego."}</span>
   ${of.map((x) => {
@@ -601,8 +646,22 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     return `<div class="sunk pad" style="margin-top:8px"><b>Estilo de jogo</b> <span class="small muted">(d\xE1 para mudar no intervalo)</span>
   <div class="row" style="margin:6px 0">${["d", "e", "o"].map((k) => `<button class="${pd.st === k ? "on" : ""}" onclick="T.setSt('${k}')">${STN[k]}</button>`).join("")}</div>
   <span class="small muted">${{ d: "Fecha a defesa (+15%), mas ataca menos (\u221218%).", e: "Time equilibrado.", o: "Ataca muito mais (+18%), mas deixa espa\xE7os atr\xE1s (\u221212%)." }[pd.st]}</span>
+  <div style="margin-top:8px"><b>T\xE1tica</b></div><div class="row" style="margin:6px 0">${[["n", "Normal"], ["c", "\u26A1 Contra-ataque"], ["p", "\u{1F525} Marca\xE7\xE3o press\xE3o"]].map(([k, l]) => `<button class="${(pd.tac || "n") === k ? "on" : ""}" onclick="T.setTac('${k}')">${l}</button>`).join("")}</div>
+  <span class="small muted">${{ n: "Sem ajuste.", c: "Rende muito contra quem joga no ofensivo (+14% no ataque); contra os outros, ataca um pouco menos.", p: "Mais for\xE7a com e sem bola (+5%), mas o time cansa depois dos 60' e leva mais cart\xF5es." }[pd.tac || "n"]}</span>
+  <div class="row" style="margin-top:8px"><label class="small">Capit\xE3o <select onchange="T.setCap(this.value)">${capOpts2(pd, "cap")}</select></label><label class="small">P\xEAnaltis <select onchange="T.setPk(this.value)">${capOpts2(pd, "pk")}</select></label></div>
+  <span class="small muted">Com o capit\xE3o em campo o time rende +2,5%. O batedor cobra os p\xEAnaltis (se n\xE3o estiver em campo, bate o melhor atacante).</span>
   <div style="margin-top:8px"><b>Treino da semana</b></div><div class="row" style="margin:6px 0">${["a", "d", "f"].map((k) => `<button class="${pd.tr === k ? "on" : ""}" onclick="T.setTr('${k}')">${TRN[k]}</button>`).join("")}</div>
   <span class="small muted">${{ "": "Escolha um foco: finaliza\xE7\xE3o (+5% ataque), defesa (+5% defesa) ou f\xEDsico (menos les\xF5es e sem cansa\xE7o no fim do jogo).", a: "+5% no ataque neste jogo.", d: "+5% na defesa neste jogo.", f: "Menos les\xF5es e o time n\xE3o cansa depois dos 70 minutos." }[pd.tr]}</span></div>`;
+  }, capOpts2 = function(pd, k) {
+    const t = my2();
+    const xi = (pd.xi || []).map((id) => t.pl.find((p) => p.id === id)).filter(Boolean);
+    const cur = pd[k] || 0;
+    return `<option value="0">${k === "cap" ? "(autom\xE1tico)" : "(melhor atacante)"}</option>` + xi.filter((p) => k !== "pk" || p.p !== "G").map((p) => `<option value="${p.id}" ${cur === p.id ? "selected" : ""}>${esc(p.n)} (${p.p})</option>`).join("");
+  }, setTac2 = function(k) {
+    const pd = pending2();
+    pd.tac = k;
+    saveP2();
+    home2();
   }, setSt2 = function(k) {
     const pd = pending2();
     pd.st = k;
@@ -613,6 +672,87 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     pd.tr = pd.tr === k ? "" : k;
     saveP2();
     home2();
+  }, toggleTheme2 = function() {
+    const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", n);
+    try {
+      localStorage.setItem("rdm_theme", n);
+    } catch (e) {
+    }
+    toast2(n === "dark" ? "Fundo escuro (verde)" : "Fundo claro (branco)");
+  }, otherCoaches2 = function() {
+    const o = E.owners(PLAYERS), r = [];
+    for (const t in o) if (o[t].uid !== ME) r.push([o[t], +t]);
+    return r;
+  }, propsTo2 = function() {
+    const md = W().md, r = [];
+    for (const p of PLAYERS) {
+      const tm = p.moves && p.moves["t" + md];
+      if (tm && tm.props) {
+        for (const x of tm.props) if (x.to === ME) r.push([p, x]);
+      }
+    }
+    return r;
+  }, myProps2 = function() {
+    const md = W().md, p = myPlayer2(), tm = p && p.moves && p.moves["t" + md];
+    return tm && tm.props ? tm.props : [];
+  }, accOf2 = function(uid) {
+    const md = W().md, p = PLAYERS.find((x) => x.uid === uid), a = p && p.moves && p.moves["a" + md];
+    return a && a.acc ? a.acc : [];
+  }, inTrade2 = function(id) {
+    const md = W().md;
+    for (const p of PLAYERS) {
+      const tm = p.moves && p.moves["t" + md];
+      if (tm && tm.props) {
+        for (const x of tm.props) if ((x.give || []).concat(x.get || []).includes(id) && (p.uid === ME || x.to === ME)) return true;
+      }
+    }
+    return false;
+  }, tradeBox2 = function() {
+    if (!otherCoaches2().length) return "";
+    const md = W().md, inc = propsTo2(), mine = myProps2(), acc3 = accOf2(ME), done = myPlayer2().moves && myPlayer2().moves[md];
+    const nm = (ids) => ids.map((id) => {
+      const r = realP2(id)[0];
+      return r ? esc(r.n) : "?";
+    }).join(", ") || "\u2014";
+    const desc = (x, fromName) => `<b>${esc(fromName)}</b> d\xE1 ${nm(x.give)} e quer ${nm(x.get)}${x.cash ? ` \xB7 ${x.cash > 0 ? "paga" : "recebe"} ${fm(Math.abs(x.cash))}` : ""}`;
+    return `<h2>\u{1F91D} Negocia\xE7\xF5es</h2><div class="sunk pad">${inc.map(([p, x]) => `<div style="padding:4px 0">${desc(x, p.coach)} ${acc3.includes(x.id) ? `<span class="ok">\u2705 aceita</span> ${done ? "" : `<button class="sm" onclick="T.trAcc('${esc(x.id)}',0)">Desfazer</button>`}` : done ? `<span class="small muted">(voc\xEA j\xE1 confirmou a rodada)</span>` : `<button class="sm" onclick="T.trAcc('${esc(x.id)}',1)">Aceitar</button>`}</div>`).join("")}
+  ${mine.map((x) => {
+      const q = PLAYERS.find((p) => p.uid === x.to);
+      return `<div style="padding:4px 0">Sua proposta para <b>${esc(q ? q.coach : "?")}</b>: d\xE1 ${nm(x.give)} e quer ${nm(x.get)}${x.cash ? ` \xB7 ${x.cash > 0 ? "voc\xEA paga" : "voc\xEA recebe"} ${fm(Math.abs(x.cash))}` : ""} \u2014 ${accOf2(x.to).includes(x.id) ? '<span class="ok">\u2705 aceita (vale nesta rodada)</span>' : '<span class="wait">\u23F3 aguardando</span>'} <button class="sm" onclick="T.trDel('${esc(x.id)}')">Cancelar</button></div>`;
+    }).join("")}
+  ${!inc.length && !mine.length ? '<div class="small muted">Proponha trocas ou compras de jogadores com os outros t\xE9cnicos da sala.</div>' : ""}
+  <div class="row" style="margin-top:6px"><button onclick="T.trNew()">Nova proposta</button></div><div class="small muted" style="margin-top:4px">O neg\xF3cio vale nesta rodada se o outro t\xE9cnico aceitar antes de confirmar a escala\xE7\xE3o dele.</div></div>`;
+  }, tradeScreen2 = function() {
+    view = "trade";
+    const oc = otherCoaches2();
+    if (!oc.length) return home2();
+    TRD = TRD || { to: oc[0][0].uid, give: [], get: [], cash: 0 };
+    const t = my2(), pd = pending2();
+    const ot = oc.find((x) => x[0].uid === TRD.to) || oc[0];
+    TRD.to = ot[0].uid;
+    const tt = team(ot[1]);
+    const blocked = (id) => (pd.sell || []).includes(id) || (pd.loan || []).includes(id) || (pd.buy || []).includes(id);
+    const list = (tm, k) => tm.pl.slice().sort((a, b) => "GDMA".indexOf(a.p) - "GDMA".indexOf(b.p) || b.f - a.f).map((p) => `<label class="row small" style="padding:3px 0;gap:6px"><input type="checkbox" ${TRD[k].includes(p.id) ? "checked" : ""} ${k === "give" && blocked(p.id) ? "disabled" : ""} onchange="T.trTog('${k}',${p.id},this.checked)"><span class="pos p${p.p}">${p.p}</span> ${esc(p.n)} <span class="muted">${p.a}a \xB7 f${p.f} \xB7 vale ${fm(E.value(p)).replace("R$ ", "")}</span></label>`).join("");
+    render2(win("\u{1F91D} Nova proposta", `${back}<div class="row" style="margin:6px 0"><label>Para <select onchange="T.trTo(this.value)">${oc.map(([p, tid]) => `<option value="${esc(p.uid)}" ${p.uid === TRD.to ? "selected" : ""}>${esc(p.coach)} \u2014 ${esc(team(tid).n)}</option>`).join("")}</select></label></div>
+  <div class="grid" style="align-items:start"><div class="sunk pad"><b>Voc\xEA d\xE1 (${esc(t.n)})</b>${list(t, "give")}</div><div class="sunk pad"><b>Voc\xEA recebe (${esc(tt.n)})</b>${list(tt, "get")}</div></div>
+  <div class="row" style="margin-top:8px"><label>Dinheiro (R$ mi): <input id="trc" type="number" step="0.1" value="${TRD.cash}" style="width:90px"></label><span class="small muted">positivo = voc\xEA paga; negativo = voc\xEA recebe</span></div>
+  <div class="row" style="margin-top:8px"><button class="go" onclick="T.trSend()">Enviar proposta</button></div>`));
+  }, trophyScreen2 = function() {
+    view = "troph";
+    const car = W().car || {}, H = W().honors, rec = W().rec || {}, me = W().metas || {};
+    const ofCoach = (u) => H.filter((h) => (car[u] || []).some((x) => x.t === h.team && h.season >= x.s && (x.out == null || h.season <= +String(x.out).split(" ").pop())));
+    const coaches = PLAYERS.filter((p) => car[p.uid]).map((p) => {
+      const tl = ofCoach(p.uid);
+      const m = me[p.uid] || [];
+      return `<div style="margin:8px 0"><b>${esc(p.coach)}</b> \u2014 ${tl.length} t\xEDtulo(s)${tl.length ? `<div class="small">${tl.map((h) => `\u{1F3C6} ${esc(h.comp)} ${h.season} (${esc(team(h.team).n)})`).join("<br>")}</div>` : ""}${m.length ? `<div class="small muted">Metas: ${m.map((x) => `${x.season} ${x.met ? "\u2705" : "\u274C"}`).join(" \xB7 ")}</div>` : ""}</div>`;
+    }).join("");
+    const byComp = {};
+    for (const h of H) (byComp[h.comp] = byComp[h.comp] || []).push(h);
+    const comps = Object.keys(byComp).map((c) => `<div style="margin:6px 0"><b>${esc(c)}</b><div class="small">${byComp[c].slice().reverse().map((h) => `${h.season}: ${crest2(team(h.team), 14)} ${esc(team(h.team).n)}`).join("<br>")}</div></div>`).join("");
+    render2(win("Sala de trof\xE9us", `${back}<h2>T\xE9cnicos</h2><div class="sunk pad">${coaches || "Nenhum t\xEDtulo ainda."}</div>
+  <h2>Recordes</h2><div class="sunk pad small">${rec.win ? `Maior goleada: <b>${esc(rec.win.txt)}</b> (${rec.win.season})<br>` : ""}${rec.goals ? `Jogo com mais gols: <b>${esc(rec.goals.txt)}</b> (${rec.goals.season})<br>` : ""}${rec.art ? `Artilheiro de uma temporada: <b>${esc(rec.art.n)}</b> \u2014 ${rec.art.g} gols (${rec.art.season})` : ""}${!rec.win ? "Os recordes aparecem com o andamento do campeonato." : ""}</div>
+  <h2>Campe\xF5es</h2><div class="sunk pad">${comps || "A primeira temporada ainda n\xE3o terminou."}</div>`));
   }, careerScreen2 = function() {
     view = "car";
     const car = W().car || {}, ps = PLAYERS.filter((p) => car[p.uid]);
@@ -666,11 +806,42 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     }).join("");
     const avg = xi.length ? (xi.reduce((s, p) => s + p.f, 0) / xi.length).toFixed(1) : "-";
     const formOf = ["D", "M", "A"].map((x) => xi.filter((p) => p.p === x).length).join("-");
-    render2(win("Elenco \u2014 " + esc(t.n), `<div class="row" style="margin-bottom:6px">${back}<label>T\xE1tica: <select onchange="T.setForm(this.value)">${E.FORMS.map((f) => `<option ${f === pd.f ? "selected" : ""}>${f}</option>`).join("")}</select></label><button onclick="T.auto()">Escalar autom\xE1tico</button></div>
+    render2(win("Elenco \u2014 " + esc(t.n), `<div class="row" style="margin-bottom:6px">${back}<label>Esquema: <select onchange="T.setForm(this.value)">${E.FORMS.map((f) => `<option ${f === pd.f ? "selected" : ""}>${f}</option>`).join("")}</select></label><button onclick="T.auto()">Escalar autom\xE1tico</button></div>
   ${soldRows ? `<div class="sunk pad" style="margin-bottom:6px"><b>Vendidos nesta data</b>${soldRows}</div>` : ""}
   ${loanRows ? `<div class="sunk pad" style="margin-bottom:6px"><b>Emprestados</b>${loanRows}</div>` : ""}
+  ${pitch2(t, pd, xi)}
   <div class="sunk pad" style="margin-bottom:6px">Titulares: <b>${xi.length}/11</b> \xB7 Em campo: <b>${formOf}</b> \xB7 For\xE7a m\xE9dia: <b>${avg}</b><br><span class="small muted">Marque 11 titulares (com 1 goleiro). Toque no nome para renomear. \u{1F604} moral alta (+for\xE7a) \xB7 \u{1F620} moral baixa (\u2212for\xE7a). Contrato em vermelho acaba nesta temporada: renove ou ele sai de gra\xE7a.</span></div>
   <div class="scroll sunk"><table class="sq"><tr><th></th><th>P</th><th>Nome</th><th>F</th><th>Idade</th><th></th><th>J</th><th>G</th><th>Valor</th><th>Sal./rod.</th><th></th></tr>${rows}</table></div>`, `${t.pl.length} jogadores`));
+  }, pitch2 = function(t, pd, xi) {
+    const rows = ["A", "M", "D", "G"].map((pp) => xi.filter((p) => p.p === pp));
+    const chip = (p, on) => `<button class="pch ${SWP === p.id ? "sel" : ""} ${on ? "" : "bn"}" onclick="T.swp(${p.id})"><span class="pos p${p.p}">${p.p}</span><b>${esc(p.n.split(" ").slice(-1)[0])}</b><span>${p.f}${moodI(p)}</span></button>`;
+    const ids = new Set(xi.map((p) => p.id)), bench = t.pl.filter((p) => !ids.has(p.id) && E.ok(p) && !(pd.sell || []).includes(p.id)).sort((a, b) => "GDMA".indexOf(a.p) - "GDMA".indexOf(b.p) || b.f - a.f);
+    return `<div class="field">${rows.map((r) => `<div class="frow">${r.map((p) => chip(p, 1)).join("") || '<span class="small" style="opacity:.7">\u2014</span>'}</div>`).join("")}</div>
+  <div class="small muted" style="margin:4px 0">${SWP ? "Agora toque em quem entra no lugar (reserva ou titular)." : "Toque num titular e depois num reserva para trocar."}</div>
+  <div class="benchrow">${bench.map((p) => chip(p, 0)).join("")}</div>`;
+  }, swp2 = function(id) {
+    const pd = pending2();
+    if (SWP == null) {
+      SWP = id;
+      return squad2();
+    }
+    if (SWP === id) {
+      SWP = null;
+      return squad2();
+    }
+    const a = SWP, b = id;
+    SWP = null;
+    const ia = pd.xi.indexOf(a), ib = pd.xi.indexOf(b);
+    if (ia >= 0 && ib < 0) pd.xi[ia] = b;
+    else if (ib >= 0 && ia < 0) pd.xi[ib] = a;
+    else if (ia < 0 && ib < 0) {
+      SWP = b;
+      return squad2();
+    }
+    const t = my2(), gk = pd.xi.map((x) => t.pl.find((p) => p.id === x)).filter((p) => p && p.p === "G").length;
+    saveP2();
+    squad2();
+    if (gk !== 1) msg2("Aten\xE7\xE3o: o time precisa de exatamente 1 goleiro em campo.");
   }, tog2 = function(id, on) {
     const pd = pending2();
     if (on) {
@@ -715,6 +886,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   </div><div class="row" style="margin-top:8px"><button onclick="T.close()">Fechar</button></div>`);
   }, doLoan2 = function(id) {
     const t = my2(), pd = pending2();
+    if (inTrade2(id)) return msg2("Esse jogador est\xE1 numa negocia\xE7\xE3o com outro t\xE9cnico.");
     if (t.pl.length <= 16) return msg2("Seu elenco precisa ficar com pelo menos 16 jogadores.");
     pd.loan.push(id);
     pd.xi = pd.xi.filter((x) => x !== id);
@@ -768,6 +940,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     return o;
   }, sell2 = function(id) {
     const t = my2(), pd = pending2();
+    if (inTrade2(id)) return msg2("Esse jogador est\xE1 numa negocia\xE7\xE3o com outro t\xE9cnico. Cancele a negocia\xE7\xE3o antes.");
     if (pd.buy.includes(id)) return buy2(id, 1);
     if (t.pl.length <= 16) return msg2("Seu elenco precisa ficar com pelo menos 16 jogadores. Contrate algu\xE9m antes de vender.");
     const p = t.pl.find((x) => x.id === id);
@@ -862,11 +1035,18 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     const lst = R_[r] || [];
     const rows = lst.map((x) => `<div class="g ${t && (x.h === t.id || x.a === t.id) ? "mine" : ""}"><div class="l">${esc(team(x.h).n)} ${badge(team(x.h))}</div><div class="sc">${x.sc[0]} \xD7 ${x.sc[1]}</div><div class="r">${badge(team(x.a))} ${esc(team(x.a).n)}</div></div>`).join("") || "<p class='pad'>Nenhum jogo disputado ainda nesta temporada.</p>";
     render2(win(`Resultados \u2014 ${E.DIVN[dv]}${lst.length ? ` \xB7 ${r + 1}\xAA rodada` : ""}`, `<div class="row" style="margin-bottom:6px">${back}${[0, 1, 2].map((d) => `<button class="${dv === d ? "on" : ""}" onclick="T.results(${d})">${E.DIVN[d]}</button>`).join("")}<button ${r <= 0 ? "disabled" : ""} onclick="T.results(${dv},${r - 1})">\u25C0</button><button ${r >= last ? "disabled" : ""} onclick="T.results(${dv},${r + 1})">\u25B6</button></div><div class="games sunk">${rows}</div>`));
+  }, libBlock2 = function(t) {
+    const L = W().lib;
+    if (!L) return "";
+    const rows = L.hist.map((rd, i) => `<div class="small" style="margin-top:4px"><b>${E.LIBN[i]}:</b> ${rd.map((x) => `${esc(team(x.h).n)} ${x.sc[0]}\xD7${x.sc[1]} ${esc(team(x.a).n)}${x.pen ? ` (p\xEAn ${x.pen[0]}\xD7${x.pen[1]})` : ""}`).join(" \xB7 ")}</div>`).join("");
+    return `<div class="sunk pad" style="margin:6px 0"><b>\u{1F30E} Libertadores ${W().season}</b> <span class="small muted">${L.live ? "com jogos ao vivo (h\xE1 t\xE9cnico da sala na disputa)" : "decidida no fim da temporada, sem jogos ao vivo"}</span>
+  <div class="small" style="margin-top:4px">Participantes: ${L.alive.concat(...L.hist.map((r) => r.map((x) => winner(x) === x.h ? x.a : x.h))).filter((v, i, a) => a.indexOf(v) === i).map((id) => `${crest2(team(id), 14)} ${esc(team(id).n)}${t && id === t.id ? " (voc\xEA)" : ""}`).join(" \xB7 ")}</div>${rows}
+  ${L.champ != null ? `<p style="margin:6px 0 0">\u{1F3C6} Campe\xE3o: <b>${esc(team(L.champ).n)}</b></p>` : ""}<p class="small muted" style="margin:6px 0 0">Classificam-se os 4 primeiros da S\xE9rie A para a Libertadores do ano seguinte.</p></div>`;
   }, cup2 = function() {
     view = "cup";
     const c = W().cup, t = my2();
     const h = c.hist.map((rd, i) => `<h2>${E.CUPN[i]}</h2><div class="games sunk">${rd.map((x) => `<div class="g ${t && (x.h === t.id || x.a === t.id) ? "mine" : ""}"><div class="l">${esc(team(x.h).n)}</div><div class="sc">${x.sc[0]}\xD7${x.sc[1]}</div><div class="r">${esc(team(x.a).n)}${x.pen ? ` <span class="small muted">(p\xEAn ${x.pen[0]}-${x.pen[1]})</span>` : ""}</div></div>`).join("")}</div>`).reverse().join("");
-    render2(win("Copa " + W().season, `${back}<p>${c.champ != null ? `\u{1F3C6} Campe\xE3o: <b>${esc(team(c.champ).n)}</b>` : `Pr\xF3xima fase: <b>${E.CUPN[c.stage]}</b> \xB7 ${t && c.alive.includes(t.id) ? "voc\xEA est\xE1 vivo \u2705" : "voc\xEA est\xE1 fora \u274C"}`}</p><p class="small muted">Os 64 clubes das tr\xEAs s\xE9ries. Mata-mata em jogo \xFAnico, p\xEAnaltis no empate.</p>${h}`));
+    render2(win("Copas " + W().season, `${back}${libBlock2(t)}<h2>Copa ${W().season}</h2><p>${c.champ != null ? `\u{1F3C6} Campe\xE3o: <b>${esc(team(c.champ).n)}</b>` : `Pr\xF3xima fase: <b>${E.CUPN[c.stage]}</b> \xB7 ${t && c.alive.includes(t.id) ? "voc\xEA est\xE1 vivo \u2705" : "voc\xEA est\xE1 fora \u274C"}`}</p><p class="small muted">Os 64 clubes das tr\xEAs s\xE9ries. Mata-mata em jogo \xFAnico, p\xEAnaltis no empate.</p>${h}`));
   }, scorers2 = function(dv) {
     view = "scorers";
     const t = my2();
@@ -881,8 +1061,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     const lg = t.lastGate;
     render2(win("Finan\xE7as \u2014 " + esc(t.n), `${back}
   <div class="sunk pad" style="margin:6px 0"><div class="lcd" style="display:inline-block">${fm(t.cash)}</div>
-  <p>Folha salarial: <b>${fm(w / 1e3)}</b> por rodada<br>Cota de TV: <b>${fm(E.TV[t.div])}</b> por rodada<br>Est\xE1dio: <b>${t.cap.toLocaleString("pt-BR")}</b> lugares \xB7 Torcida ${"\u2605".repeat(Math.ceil(t.fan / 2))}</p>
-  ${lg ? `<p>\xDAltimo jogo em casa: ${lg.att.toLocaleString("pt-BR")} pagantes a R$ ${lg.price} = <b>${fm(lg.gate)}</b></p>` : ""}</div>
+  <p>Folha salarial: <b>${fm(w / 1e3)}</b> por rodada<br>Cota de TV: <b>${fm(E.TV[t.div])}</b> por rodada<br>Patroc\xEDnio: <b>${fm(t.spon || 0)}</b> por rodada <span class="small muted">(renovado a cada temporada; cresce quando o time sobe)</span><br>Est\xE1dio: <b>${t.cap.toLocaleString("pt-BR")}</b> lugares \xB7 Torcida ${"\u2605".repeat(Math.ceil(t.fan / 2))}</p>
+  ${lg ? `<p>\xDAltimo jogo em casa: ${lg.att.toLocaleString("pt-BR")} pagantes a R$ ${lg.price} = <b>${fm(lg.gate)}</b></p>` : ""}<p class="small muted">O p\xFAblico cresce com boa fase (vit\xF3rias seguidas), advers\xE1rio grande e posi\xE7\xE3o na tabela.</p></div>
   <div class="row"><label>Ingresso: R$ <input id="pr" type="number" min="1" max="500" value="${pd.pr}" style="width:100px"></label><button onclick="T.setPrice()">Definir</button><span class="small muted">Refer\xEAncia da ${E.DIVN[t.div]}: R$ ${E.REFP[t.div]}</span></div>
   <h2>Est\xE1dio</h2><div class="row"><button class="${pd.ex ? "on" : ""}" onclick="T.expand()">${pd.ex ? "\u2714 Amplia\xE7\xE3o marcada (desfazer)" : "Ampliar +5.000 lugares (R$ 12 mi)"}</button></div>
   <p class="small muted">Mudan\xE7as valem a partir da pr\xF3xima data. Com saldo abaixo de \u2212R$ 5 mi voc\xEA n\xE3o consegue comprar.</p>`));
@@ -899,9 +1079,68 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     pd.ex = pd.ex ? 0 : 1;
     saveP2();
     finance2();
+  }, evRow2 = function(m, e) {
+    const t = team(e.s ? m.a : m.h);
+    return `<div class="${e.k === "g" ? "evg" : e.k === "c" ? "evc" : ""}">${e.min}' ${crest2(t, 14)} <b>${esc(t.s)}</b> ${esc(e.txt)}</div>`;
   }, curL2 = function() {
     const p = W().pend;
-    return p ? { ms: p.ms, cup: p.sd.cup, c: p.sd.c, ab: p.sd.ab } : W().last;
+    return p ? { ms: p.ms, cup: p.sd.cup, lib: p.sd.lib, c: p.sd.c, ab: p.sd.ab } : W().last;
+  }, actx2 = function() {
+    if (!AC) {
+      try {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        AC = null;
+      }
+    }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC;
+  }, tone2 = function(a, f, t0, d, v, type) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f, a.currentTime + t0);
+    o.connect(g);
+    g.connect(a.destination);
+    g.gain.setValueAtTime(0, a.currentTime + t0);
+    g.gain.linearRampToValueAtTime(v, a.currentTime + t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(1e-3, a.currentTime + t0 + d);
+    o.start(a.currentTime + t0);
+    o.stop(a.currentTime + t0 + d + 0.02);
+  }, crowd2 = function(a, d, v) {
+    const n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const env = Math.min(1, i / (a.sampleRate * 0.15)) * Math.min(1, (n - i) / (a.sampleRate * 0.8));
+      x[i] = (Math.random() * 2 - 1) * env;
+    }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = "bandpass";
+    f.frequency.value = 900;
+    f.Q.value = 0.6;
+    g.gain.value = v;
+    s.buffer = b;
+    s.connect(f);
+    f.connect(g);
+    g.connect(a.destination);
+    s.start();
+  }, sfx2 = function(k) {
+    if (!sndOn()) return;
+    const a = actx2();
+    if (!a) return;
+    try {
+      if (k === "goal") {
+        crowd2(a, 2.6, 0.55);
+        tone2(a, 520, 0, 0.25, 0.12, "square");
+        tone2(a, 660, 0.18, 0.25, 0.12, "square");
+        tone2(a, 880, 0.36, 0.4, 0.12, "square");
+      } else if (k === "whistle") {
+        tone2(a, 2850, 0, 0.35, 0.08, "triangle");
+      } else if (k === "end") {
+        tone2(a, 2850, 0, 0.25, 0.08, "triangle");
+        tone2(a, 2850, 0.35, 0.25, 0.08, "triangle");
+        tone2(a, 2850, 0.7, 0.6, 0.08, "triangle");
+      }
+    } catch (e) {
+    }
   }, live2 = function(L, from, to) {
     from = from || 1;
     to = to || 90;
@@ -911,16 +1150,16 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     const t = my2();
     if (!t) return home2();
     let mine = L.ms.find((m) => m.h === t.id || m.a === t.id);
-    const comp = mine ? mine.comp : L.cup !== void 0 ? "cup" : null;
+    const comp = mine ? mine.comp : L.cup !== void 0 ? "cup" : L.lib !== void 0 ? "lib" : null;
     const ms = comp ? L.ms.filter((m) => m.comp === comp) : [];
     const oth = L.ms.filter((m) => m.comp !== comp);
     if (!ms.length) {
       return home2();
     }
     const hum = E.owners(PLAYERS, W().md);
-    const title = comp === "cup" ? "Copa \u2014 " + E.CUPN[L.cup] : `${E.DIVN[+comp[2]]} \u2014 ${(comp === "lg2" ? L.c : L.ab) + 1}\xAA rodada`;
+    const title = comp === "cup" ? "Copa \u2014 " + E.CUPN[L.cup] : comp === "lib" ? "\u{1F30E} Libertadores \u2014 " + E.LIBN[L.lib] : `${E.DIVN[+comp[2]]} \u2014 ${(comp === "lg2" ? L.c : L.ab) + 1}\xAA rodada`;
     let min = from - 1;
-    render2(win(title, `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lcd" id="clk">${min}'</div><div class="row">${!inRoom() || isRoomOwner() ? `<button id="sp" onclick="T.spd()">Velocidade: ${spdName()}</button>` : `<span class="small muted" id="sp">Velocidade: ${spdName()} (sala)</span>`}${!inRoom() || cfg().skip ? `<button onclick="T.skip()">Pular</button>` : ""}</div></div>
+    render2(win(title, `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="lcd" id="clk">${min}'</div><div class="row"><button id="snd" onclick="T.snd()" aria-label="Som">${sndOn() ? "\u{1F50A}" : "\u{1F507}"}</button>${!inRoom() || isRoomOwner() ? `<button id="sp" onclick="T.spd()">Velocidade: ${spdName()}</button>` : `<span class="small muted" id="sp">Velocidade: ${spdName()} (sala)</span>`}${!inRoom() || cfg().skip ? `<button onclick="T.skip()">Pular</button>` : ""}</div></div>
   <div class="games sunk" id="gms"></div>
   ${mine ? `<h2>Lances \u2014 ${esc(team(mine.h).n)} \xD7 ${esc(team(mine.a).n)}</h2><div class="sunk log" id="lg"></div>` : ""}
   ${oth.length ? `<h2>Outros jogos</h2><div class="sunk pad small" id="oth"></div>` : ""}
@@ -937,11 +1176,11 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
         const cls = t && (m.h === t.id || m.a === t.id) ? "mine" : hum[m.h] || hum[m.a] ? "hu" : "";
         return `<div class="g ${cls}"><div class="l">${esc(team(m.h).n)} ${badge(team(m.h))}</div><div class="sc ${flash ? "goal" : ""}">${g[0]} \xD7 ${g[1]}${min >= 90 && m.pen ? `<br><small>p\xEAn ${m.pen[0]}-${m.pen[1]}</small>` : ""}</div><div class="r">${badge(team(m.a))} ${esc(team(m.a).n)}</div></div>`;
       }).join("");
-      if (mine && $("lg")) $("lg").innerHTML = mine.ev.filter((e) => e.min <= min).reverse().map((e) => `<div class="${e.k === "g" ? "evg" : e.k === "c" ? "evc" : ""}">${e.min}' ${esc(e.txt)}</div>`).join("") || "<div>Bola rolando\u2026</div>";
-      if ($("oth")) $("oth").innerHTML = [0, 1, 2, "cup"].map((c) => {
-        const g = oth.filter((m) => c === "cup" ? m.comp === "cup" : m.comp === "lg" + c);
+      if (mine && $("lg")) $("lg").innerHTML = mine.ev.filter((e) => e.min <= min).reverse().map((e) => evRow2(mine, e)).join("") || "<div>Bola rolando\u2026</div>";
+      if ($("oth")) $("oth").innerHTML = [0, 1, 2, "cup", "lib"].map((c) => {
+        const g = oth.filter((m) => c === "cup" || c === "lib" ? m.comp === c : m.comp === "lg" + c);
         if (!g.length) return "";
-        return `<div style="margin:4px 0"><b>${c === "cup" ? "Copa" : E.DIVN[c]}</b> \xB7 ` + g.map((m) => {
+        return `<div style="margin:4px 0"><b>${c === "cup" ? "Copa" : c === "lib" ? "Libertadores" : E.DIVN[c]}</b> \xB7 ` + g.map((m) => {
           const x = [0, 0];
           for (const e of m.ev) if (e.k === "g" && e.min <= min) x[e.s]++;
           const hu = hum[m.h] || hum[m.a];
@@ -949,6 +1188,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
         }).join(" \xB7 ") + "</div>";
       }).join("");
     };
+    if (min <= 1) sfx2("whistle");
     const tick = () => {
       if (!$("clk")) {
         clearInterval(liveTimer);
@@ -956,9 +1196,11 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
       }
       min++;
       draw();
+      if (mine && mine.ev.some((e) => e.k === "g" && e.min === min)) sfx2("goal");
       if (min >= to) {
         clearInterval(liveTimer);
         $("dn").style.display = "";
+        sfx2(to >= 90 ? "end" : "whistle");
       }
     };
     window.__live = { restart: () => {
@@ -1042,7 +1284,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   ${HSUB.map((x, i) => `<div class="row" style="padding:4px 0">\u{1F501} <b>${esc(name(x[1]))}</b> entra \xB7 sai ${esc(name(x[0]))} <button class="sm" onclick="T.hsDel(${i})">Desfazer</button></div>`).join("") || '<p class="muted small" style="margin:6px 0">Nenhuma troca ainda.</p>'}
   ${left > 0 && bb.length ? `<div class="row" style="margin-top:8px"><label>Sai <select id="hso">${xi.map((p) => `<option value="${p.id}">${p.p} ${esc(p.n)} (${p.f})</option>`).join("")}</select></label><label>Entra <select id="hsi">${bb.map((p) => `<option value="${p.id}">${p.p} ${esc(p.n)} (${p.f})</option>`).join("")}</select></label><button onclick="T.hsAdd()">Adicionar troca</button></div>` : ""}</div>
   <div class="sunk pad" style="margin-top:8px"><b>Estilo no 2\xBA tempo</b><div class="row" style="margin-top:6px">${["d", "e", "o"].map((k) => `<button class="${HST === k ? "on" : ""}" onclick="T.hsSt('${k}')">${STN[k]}</button>`).join("")}</div></div>
-  <h2>Lances do 1\xBA tempo</h2><div class="sunk log">${m.ev.slice().reverse().map((e) => `<div>${e.min}' ${esc(e.txt)}</div>`).join("") || "<div>Sem lances importantes.</div>"}</div>
+  <h2>Lances do 1\xBA tempo</h2><div class="sunk log">${m.ev.slice().reverse().map((e) => evRow2(m, e)).join("") || "<div>Sem lances importantes.</div>"}</div>
   <div class="row" style="margin-top:10px"><button class="go" onclick="T.hsGo()">Come\xE7ar o 2\xBA tempo \u25B6</button></div>`, "intervalo"));
   }, halfWait2 = function() {
     view = "halfwait";
@@ -1063,8 +1305,15 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   <p>\u2B06 Subiram: ${s.up.map((i) => esc(team(i).n)).join(", ")}<br>\u2B07 Ca\xEDram: ${s.down.map((i) => esc(team(i).n)).join(", ")}</p>
   ${s.lib ? `<div class="sunk pad" style="margin-bottom:8px"><b>\u{1F30E} Libertadores ${s.season}</b>${s.lib.rounds.map((r) => `<div class="small" style="margin-top:4px"><b>${r.rn}:</b> ${r.games.map((g) => `${esc(g.a)} ${g.g[0]}\xD7${g.g[1]} ${esc(g.b)}${g.pen ? ` (p\xEAn: ${esc(g.pen)})` : ""}`).join(" \xB7 ")}</div>`).join("")}<p style="margin:6px 0 0">\u{1F3C6} Campe\xE3o: <b>${esc(s.lib.champ)}</b></p></div>` : ""}
   <p>Artilheiros: ${s.scorers.map((x, i) => x ? `${E.DIVN[i]}: ${esc(x.n)} (${x.g})` : "").filter(Boolean).join(" \xB7 ")}</p>
+  ${s.awards ? awardsBox2(s.awards) : ""}
   <div class="sunk pad"><b>${esc(t.n)}</b> terminou em <b>${pos[dv] + 1}\xBA</b> na ${E.DIVN[dv]}. Em ${W().season} joga a <b>${E.DIVN[t.div]}</b>.</div>
   <div class="row" style="margin-top:8px"><button class="go" onclick="T.seenSeason()">Come\xE7ar ${W().season} \u25B6</button></div>`));
+  }, awardsBox2 = function(a) {
+    const P2 = (x) => x ? `<b>${esc(x.n)}</b> <span class="small muted">${crest2(team(x.t), 14)} ${esc(team(x.t).n)} \xB7 for\xE7a ${x.f}${x.g ? ` \xB7 ${x.g} gols` : ""}</span>` : "\u2014";
+    const by = (pp) => a.sel.filter((x) => x && x.p === pp).map((x) => `<span style="white-space:nowrap">${esc(x.n)} <span class="small muted">(${esc(team(x.t).s)})</span></span>`).join(", ");
+    return `<div class="sunk pad" style="margin:8px 0"><b>\u{1F3C5} Pr\xEAmios da temporada</b>
+  <div style="margin-top:6px">\u2B50 Craque do ano: ${P2(a.craque)}</div><div>\u26BD Artilheiro: ${P2(a.art)}</div><div>\u{1F331} Revela\xE7\xE3o: ${P2(a.rev)}</div><div>\u{1F9E4} Melhor goleiro: ${P2(a.gk)}</div>
+  <div style="margin-top:6px"><b>Sele\xE7\xE3o do ano (4-4-2)</b><div class="small">G: ${by("G")}<br>D: ${by("D")}<br>M: ${by("M")}<br>A: ${by("A")}</div></div></div>`;
   }, seenSeason2 = function() {
     lsSet("t98_seen_" + ROOM.code + ME, W().summary.season);
     home2();
@@ -1081,7 +1330,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   }, msg2 = function(s) {
     modal2("Aviso", `<p>${esc(s)}</p><button onclick="T.close()">OK</button>`);
   };
-  var crest = crest2, roomCfgScreen = roomCfgScreen2, onRoomsUpdate = onRoomsUpdate2, myPlayer = myPlayer2, myTeamId = myTeamId2, amJobless = amJobless2, my = my2, sig = sig2, setHum = setHum2, sync = sync2, realP = realP2, fixXI = fixXI2, makePreview = makePreview2, pkey = pkey2, pending = pending2, saveP = saveP2, askBell = askBell2, beep = beep2, checkTurn = checkTurn2, toast = toast2, onData = onData2, lobby = lobby2, render = render2, solo = solo2, soloNew = soloNew2, localAll = localAll2, firstLocal = firstLocal2, nextLocal = nextLocal2, passScreen = passScreen2, addMoreScreen = addMoreScreen2, startLocal = startLocal2, soloSave = soloSave2, localUid = localUid2, fbDb = fbDb2, chatBox = chatBox2, chatHtml = chatHtml2, drawChat = drawChat2, pin = pin2, myLink = myLink2, deviceScreen = deviceScreen2, resumeScreen = resumeScreen2, becomeUid = becomeUid2, doResume = doResume2, pickScreen = pickScreen2, nextInfo = nextInfo2, rosterBox = rosterBox2, home = home2, myOffers = myOffers2, confOf = confOf2, boardBox = boardBox2, joblessScreen = joblessScreen2, takeJob = takeJob2, hideJob = hideJob2, styleBox = styleBox2, setSt = setSt2, setTr = setTr2, careerScreen = careerScreen2, honors = honors2, preview = preview2, autoGo = autoGo2, waitScreen = waitScreen2, squad = squad2, tog = tog2, ren = ren2, names = names2, doRen = doRen2, applyNames = applyNames2, actScreen = actScreen2, doLoan = doLoan2, undoLoan = undoLoan2, doRenew = doRenew2, undoRenew = undoRenew2, offerOf = offerOf2, sell = sell2, acc = acc2, unsell = unsell2, market = market2, buy = buy2, table = table2, results = results2, cup = cup2, scorers = scorers2, finance = finance2, setPrice = setPrice2, expand = expand2, curL = curL2, live = live2, spd = spd2, myPendMatch = myPendMatch2, needHalf = needHalf2, firstLocalPlaying = firstLocalPlaying2, nextLocalHalf = nextLocalHalf2, toHalf = toHalf2, halfScreen = halfScreen2, halfWait = halfWait2, seasonScreen = seasonScreen2, seenSeason = seenSeason2, modal = modal2, close = close2, msg = msg2;
+  var crest = crest2, roomCfgScreen = roomCfgScreen2, onRoomsUpdate = onRoomsUpdate2, myPlayer = myPlayer2, myTeamId = myTeamId2, amJobless = amJobless2, my = my2, sig = sig2, setHum = setHum2, sync = sync2, realP = realP2, fixXI = fixXI2, makePreview = makePreview2, pkey = pkey2, pending = pending2, saveP = saveP2, deadlineInfo = deadlineInfo2, askBell = askBell2, beep = beep2, checkTurn = checkTurn2, toast = toast2, onData = onData2, lobby = lobby2, render = render2, solo = solo2, soloNew = soloNew2, localAll = localAll2, firstLocal = firstLocal2, nextLocal = nextLocal2, passScreen = passScreen2, addMoreScreen = addMoreScreen2, startLocal = startLocal2, soloSave = soloSave2, localUid = localUid2, fbDb = fbDb2, chatBox = chatBox2, chatHtml = chatHtml2, drawChat = drawChat2, pin = pin2, myLink = myLink2, deviceScreen = deviceScreen2, resumeScreen = resumeScreen2, becomeUid = becomeUid2, doResume = doResume2, pickScreen = pickScreen2, nextInfo = nextInfo2, rosterBox = rosterBox2, home = home2, myOffers = myOffers2, confOf = confOf2, boardBox = boardBox2, joblessScreen = joblessScreen2, takeJob = takeJob2, hideJob = hideJob2, styleBox = styleBox2, capOpts = capOpts2, setTac = setTac2, setSt = setSt2, setTr = setTr2, toggleTheme = toggleTheme2, otherCoaches = otherCoaches2, propsTo = propsTo2, myProps = myProps2, accOf = accOf2, inTrade = inTrade2, tradeBox = tradeBox2, tradeScreen = tradeScreen2, trophyScreen = trophyScreen2, careerScreen = careerScreen2, honors = honors2, preview = preview2, autoGo = autoGo2, waitScreen = waitScreen2, squad = squad2, pitch = pitch2, swp = swp2, tog = tog2, ren = ren2, names = names2, doRen = doRen2, applyNames = applyNames2, actScreen = actScreen2, doLoan = doLoan2, undoLoan = undoLoan2, doRenew = doRenew2, undoRenew = undoRenew2, offerOf = offerOf2, sell = sell2, acc = acc2, unsell = unsell2, market = market2, buy = buy2, table = table2, results = results2, libBlock = libBlock2, cup = cup2, scorers = scorers2, finance = finance2, setPrice = setPrice2, expand = expand2, evRow = evRow2, curL = curL2, actx = actx2, tone = tone2, crowd = crowd2, sfx = sfx2, live = live2, spd = spd2, myPendMatch = myPendMatch2, needHalf = needHalf2, firstLocalPlaying = firstLocalPlaying2, nextLocalHalf = nextLocalHalf2, toHalf = toHalf2, halfScreen = halfScreen2, halfWait = halfWait2, seasonScreen = seasonScreen2, awardsBox = awardsBox2, seenSeason = seenSeason2, modal = modal2, close = close2, msg = msg2;
   const E = window.T98E;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1108,7 +1357,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   let HST = null, liveTimer = null, speed = +(lsGet("rdm_speed") || 380), REAL = null, HSUB = [];
   const SPEEDS = [[650, "lenta"], [380, "normal"], [150, "r\xE1pida"], [40, "turbo"]];
   const inRoom = () => MODE === "room" && ROOM && ROOM.code !== "solo", isRoomOwner = () => inRoom() && ROOM.owner === ME;
-  const cfg = () => Object.assign({ speed: 380, skip: false }, inRoom() && ROOM.cfg || {});
+  const cfg = () => Object.assign({ speed: 380, skip: false, limit: 0 }, inRoom() && ROOM.cfg || {});
   const curSpeed = () => inRoom() ? cfg().speed : speed;
   const spdName = (v) => (SPEEDS.find((x) => x[0] === (v != null ? v : curSpeed())) || SPEEDS[1])[1];
   async function saveCfg(c) {
@@ -1121,6 +1370,25 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     }
   }
   let PLOG = { sold: [], bought: [], fail: [] };
+  let DLDONE = "";
+  setInterval(() => {
+    const d = deadlineInfo2();
+    let el = $("dl");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "dl";
+      el.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:55;background:#d62828;color:#fff;font:700 13px Inter,sans-serif;padding:8px 12px;border-radius:12px;max-width:70vw;box-shadow:0 4px 14px rgba(0,0,0,.25)";
+      document.body.appendChild(el);
+    }
+    el.style.display = d && d.miss.length && view !== "live" ? "" : "none";
+    el.textContent = d && d.miss.length ? `\u23F1 ${d.half ? "Intervalo" : "Rodada"} fecha em ${Math.max(0, Math.floor(d.left / 6e4))}:${String(Math.max(0, Math.floor(d.left / 1e3) % 60)).padStart(2, "0")} \u2014 faltam: ${d.miss.map((p) => p.coach).join(", ")}` : "";
+    if (d && d.left <= 0 && d.miss.length && isRoomOwner() && DLDONE !== d.key + ":" + d.miss.map((p) => p.uid).join()) {
+      DLDONE = d.key + ":" + d.miss.map((p) => p.uid).join();
+      for (const p of d.miss) db.doc(`rooms/${ROOM.code}/players/${p.uid}`).update({ moves: { [d.key]: d.half ? { ok: 1, auto: 1, ts: Date.now() } : { auto: 1, ts: Date.now() } } }).catch(() => {
+      });
+      toast2("\u23F1 Tempo esgotado: " + d.miss.map((p) => p.coach).join(", ") + " vai jogar com a escala\xE7\xE3o autom\xE1tica.");
+    }
+  }, 1e3);
   let ALERTED = "";
   const FB = "https://rdm-soccer-default-rtdb.firebaseio.com";
   async function initDb() {
@@ -1307,6 +1575,45 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   }
   const STN = { d: "\u{1F6E1}\uFE0F Defensivo", e: "\u2696\uFE0F Equilibrado", o: "\u2694\uFE0F Ofensivo" }, TRN = { "": "Nenhum", a: "\u{1F3AF} Finaliza\xE7\xE3o", d: "\u{1F9F1} Defesa", f: "\u{1F4AA} F\xEDsico" };
   const moodI = (p) => p.mo >= 2 ? "\u{1F604}" : p.mo <= -2 ? "\u{1F620}" : "";
+  let TRD = null;
+  async function saveKey(key, val) {
+    const md = W().md;
+    if (MODE === "solo") {
+      myPlayer2().moves[key] = val;
+      soloSave2();
+      sync2();
+      return;
+    }
+    try {
+      await db.doc(`rooms/${ROOM.code}/players/${ME}`).update({ moves: { [key]: val } });
+    } catch (e) {
+      msg2("N\xE3o foi poss\xEDvel enviar. Tente de novo.");
+    }
+  }
+  async function trSend() {
+    const c = +($("trc").value || 0);
+    TRD.cash = Math.max(-50, Math.min(50, Math.round(c * 10) / 10));
+    if (!TRD.give.length && !TRD.get.length) return msg2("Escolha pelo menos um jogador.");
+    const t = my2();
+    if (t.pl.length - TRD.give.length + TRD.get.length < 16) return msg2("Seu elenco ficaria com menos de 16 jogadores.");
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const props = myProps2().concat({ id, to: TRD.to, give: TRD.give.slice(), get: TRD.get.slice(), cash: TRD.cash });
+    await saveKey("t" + W().md, { props });
+    TRD = null;
+    home2();
+    msg2("Proposta enviada! Ela aparece na tela do outro t\xE9cnico.");
+  }
+  async function trDel(id) {
+    await saveKey("t" + W().md, { props: myProps2().filter((x) => x.id !== id) });
+    home2();
+  }
+  async function trAcc(id, on) {
+    const a = accOf2(ME).filter((x) => x !== id);
+    if (on) a.push(id);
+    await saveKey("a" + W().md, { acc: a });
+    home2();
+    if (on) msg2("Neg\xF3cio aceito! Ele vale quando a rodada come\xE7ar.");
+  }
   async function confirm() {
     const t = my2(), pd = pending2();
     const xi = pd.xi.map((id) => t.pl.find((p) => p.id === id)).filter((p) => p && E.ok(p));
@@ -1316,7 +1623,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     }
     const xi2 = pd.xi.map((id) => t.pl.find((p) => p.id === id)).filter((p) => p && E.ok(p));
     if (xi2.length !== 11 || !xi2.some((p) => p.p === "G")) return modal2("Escala\xE7\xE3o incompleta", `<p>Voc\xEA n\xE3o tem 11 titulares v\xE1lidos (com goleiro). Escalar automaticamente no esquema ${esc(pd.f)}?</p><div class="row"><button onclick="T.close();T.autoGo()">Sim, escalar e avan\xE7ar</button><button onclick="T.close();T.squad()">Ajustar</button></div>`);
-    const mv = { xi: pd.xi.slice(), f: pd.f, pr: pd.pr, ex: pd.ex ? 1 : 0, buy: pd.buy.slice(), sell: pd.sell.slice(), loan: pd.loan.slice(), ren: pd.ren.slice(), st: pd.st, tr: pd.tr };
+    const mv = { xi: pd.xi.slice(), f: pd.f, pr: pd.pr, ex: pd.ex ? 1 : 0, buy: pd.buy.slice(), sell: pd.sell.slice(), loan: pd.loan.slice(), ren: pd.ren.slice(), st: pd.st, tr: pd.tr, tac: pd.tac || "n", cap: pd.cap || 0, pk: pd.pk || 0, ts: Date.now() };
+    lsSet("t98_tac_" + ROOM.code + ME, { tac: pd.tac || "n", cap: pd.cap || 0, pk: pd.pk || 0 });
     lsSet("t98_f_" + ROOM.code + ME, pd.f);
     lsSet("t98_st_" + ROOM.code + ME, pd.st);
     lsSet("t98_tr_" + ROOM.code + ME, pd.tr);
@@ -1365,9 +1673,16 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
       msg2("N\xE3o foi poss\xEDvel.");
     }
   }
+  let SWP = null;
   let mktF = "", mktA = false;
+  const winner = (m) => m.sc[0] > m.sc[1] || m.sc[0] === m.sc[1] && m.pen && m.pen[0] > m.pen[1] ? m.h : m.a;
+  let AC = null;
+  const sndOn = () => lsGet("rdm_snd") !== false;
+  document.addEventListener("pointerdown", () => {
+    if (sndOn()) actx2();
+  }, { passive: true });
   async function hsGo() {
-    const md = W().md, mv = { ok: 1 };
+    const md = W().md, mv = { ok: 1, ts: Date.now() };
     if (HSUB.length) mv.subs = HSUB.slice();
     if (HST) mv.st = HST;
     HSUB = [];
@@ -1396,6 +1711,41 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     if (view === "halfwait") halfWait2();
   }
   window.T = {
+    snd: () => {
+      lsSet("rdm_snd", !sndOn());
+      const b = $("snd");
+      if (b) b.textContent = sndOn() ? "\u{1F50A}" : "\u{1F507}";
+      if (sndOn()) actx2();
+    },
+    swp: swp2,
+    trNew: () => {
+      TRD = null;
+      tradeScreen2();
+    },
+    trTo: (v) => {
+      TRD = { to: v, give: [], get: [], cash: 0 };
+      tradeScreen2();
+    },
+    trTog: (k, id, on) => {
+      TRD[k] = TRD[k].filter((x) => x !== id);
+      if (on) TRD[k].push(id);
+    },
+    trSend,
+    trDel,
+    trAcc,
+    setTac: setTac2,
+    setCap: (v) => {
+      const pd = pending2();
+      pd.cap = +v || 0;
+      saveP2();
+    },
+    setPk: (v) => {
+      const pd = pending2();
+      pd.pk = +v || 0;
+      saveP2();
+    },
+    troph: trophyScreen2,
+    theme: toggleTheme2,
     rcfg: roomCfgScreen2,
     setCfg: (c) => saveCfg(c).then(roomCfgScreen2),
     say,
@@ -1414,8 +1764,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     undoRenew: undoRenew2,
     takeJob: takeJob2,
     hideJob: hideJob2,
-    doTakeJob: (t) => sendMove({ job: t }),
-    waitJob: () => sendMove({ wait: 1 }),
+    doTakeJob: (t) => sendMove({ job: t, ts: Date.now() }),
+    waitJob: () => sendMove({ wait: 1, ts: Date.now() }),
     device: deviceScreen2,
     resume: resumeScreen2,
     doResume: doResume2,
