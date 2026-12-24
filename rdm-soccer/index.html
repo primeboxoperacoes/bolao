@@ -91,8 +91,8 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   if (a && a.innerText.indexOf("Carregando") >= 0) a.innerHTML = '<div style="padding:20px;font-family:sans-serif"><b>RDM Soccer n\xE3o abriu neste aparelho.</b><br>Atualize o sistema (Ajustes \u203A Geral \u203A Atualiza\xE7\xE3o de Software) ou use outro navegador.<br><small style="color:#888">Erro: ' + String(m).replace(/</g, "&lt;") + " (linha " + l + ")</small></div>";
 };
 </script>
-<script src="squads.js?v=12"></script>
-<script src="engine.js?v=12"></script>
+<script src="squads.js?v=13"></script>
+<script src="engine.js?v=13"></script>
 <script>{
   let crest2 = function(t, sz) {
     const a = t.c1, b = t.c2 === a ? "#ffffff" : t.c2, k = (t.s.charCodeAt(0) * 7 + t.s.charCodeAt(1) * 3 + (t.s.charCodeAt(2) || 0)) % 6, id = "c" + t.id + "_" + sz;
@@ -611,7 +611,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     render2(win(`T\xE9cnico ${esc(myPlayer2().coach)}`, `
   <div class="kpi" style="margin-bottom:10px"><div class="row" style="flex:1 1 200px">${badge(t, 1)} <b style="font:800 24px/1 'Barlow Condensed',sans-serif">${esc(t.n)}</b></div><div class="k"><b>${pos}\xBA</b><span>${E.DIVN[t.div]}</span></div><div class="k"><b>${fm(t.cash)}</b><span>Caixa</span></div></div>
   <div class="sunk pad" style="margin-bottom:8px"><b>Pr\xF3ximo:</b> ${esc(nextInfo2(t))}<br><span class="muted small">Temporada ${W().season} \xB7 data ${W().md - W().s0 + 1} de ${W().sched.length} \xB7 esquema ${esc(pd.f)}${pd.buy.length || pd.sell.length ? ` \xB7 nesta data: ${pd.buy.length} contrata\xE7\xE3o(\xF5es), ${pd.sell.length} venda(s)` : ""}</span></div>
-  <div class="grid"><button class="go" onclick="T.confirm()">${MODE === "room" ? "Pronto! Avan\xE7ar rodada" : PLAYERS.length > 1 ? "Pronto! Passar a vez" : "Jogar rodada"}</button>${btn("squad", "Elenco e escala\xE7\xE3o")}${btn("table", "Classifica\xE7\xE3o")}${btn("results", "Resultados")}${btn("cup", "Copa")}${btn("market", "Mercado")}${btn("finance", "Finan\xE7as")}${btn("scorers", "Artilharia")}${btn("car", "T\xE9cnicos")}${btn("troph", "Trof\xE9us")}${btn("club", "Editar clube")}${CANMOVE() ? `<button onclick="T.device()">\u{1F4F1} Outro aparelho</button>` : ""}<button onclick="T.lobby()">Sair</button></div>
+  <div class="grid"><button class="go" onclick="T.confirm()">${MODE === "room" ? "Pronto! Avan\xE7ar rodada" : PLAYERS.length > 1 ? "Pronto! Passar a vez" : "Jogar rodada"}</button>${btn("squad", "Elenco e escala\xE7\xE3o")}${btn("table", "Classifica\xE7\xE3o")}${btn("results", "Resultados")}${btn("cup", "Copa")}${btn("market", "Mercado")}${btn("finance", "Finan\xE7as")}${btn("scorers", "Artilharia")}${btn("car", "T\xE9cnicos")}${btn("troph", "Trof\xE9us")}${CANMOVE() ? `<button onclick="T.device()">\u{1F4F1} Outro aparelho</button>` : ""}<button onclick="T.lobby()">Sair</button></div>
   ${styleBox2(pd)}
   ${tradeBox2()}
   ${selBox2()}
@@ -885,21 +885,6 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
       p._orig = p._orig || p.n;
       p.n = n[p.id];
     }
-    try {
-      const ov = clubOv2();
-      for (const t of E.W.teams) {
-        const c = ov[t.id];
-        if (t._o && !c) {
-          Object.assign(t, t._o);
-          delete t._o;
-        }
-        if (c) {
-          t._o = t._o || { n: t.n, s: t.s, c1: t.c1, c2: t.c2 };
-          Object.assign(t, { n: c.n || t._o.n, s: c.s || t._o.s, c1: c.c1 || t._o.c1, c2: c.c2 || t._o.c2 });
-        }
-      }
-    } catch (e) {
-    }
   }, actScreen2 = function(id) {
     const t = my2(), pd = pending2(), p = t.pl.find((x) => x.id === id);
     if (!p) return;
@@ -1107,15 +1092,6 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
     const by = (pp) => P2.filter(([p]) => p.p === pp).slice(0, pp === "G" ? 12 : 30).map(([p, t]) => `<label class="row small" style="padding:3px 0;gap:6px"><input type="checkbox" ${sel.has(p.id) ? "checked" : ""} onchange="T.cvTog(${p.id},this.checked)"><span class="pos p${p.p}">${p.p}</span> <b>${esc(p.n)}</b> <span class="muted">${crest2(t, 12)} ${esc(t.s)} \xB7 ${p.a}a \xB7 f${p.f}</span></label>`).join("");
     render2(win(`\u{1F1E7}\u{1F1F7} Convoca\xE7\xE3o (${sel.size}/23)`, `${back}<p class="small muted">Marque at\xE9 23 jogadores de qualquer clube das S\xE9ries A, B e C. A for\xE7a da Sele\xE7\xE3o \xE9 a m\xE9dia do melhor time (1 G, 4 D, 4 M, 2 A) entre os convocados. A lista vale quando voc\xEA confirmar a rodada.</p>
   ${["G", "D", "M", "A"].map((pp) => `<h2>${{ G: "Goleiros", D: "Defensores", M: "Meio-campistas", A: "Atacantes" }[pp]}</h2><div class="sunk pad">${by(pp)}</div>`).join("")}`));
-  }, clubOv2 = function() {
-    const o = {}, ow = E.owners(PLAYERS);
-    for (const t in ow) if (ow[t].club) o[t] = ow[t].club;
-    return o;
-  }, clubScreen2 = function() {
-    const t = my2();
-    modal2("\u270F\uFE0F Editar clube", `<label>Nome <input id="cbn" maxlength="24" value="${esc(t.n)}"></label><label>Sigla (3 letras) <input id="cbs" maxlength="3" value="${esc(t.s)}" style="width:70px;text-transform:uppercase"></label>
-  <div class="row" style="margin-top:6px"><label>Cor 1 <input id="cb1" type="color" value="${t.c1}"></label><label>Cor 2 <input id="cb2" type="color" value="${t.c2}"></label></div>
-  <p class="small muted">Vale para todos os t\xE9cnicos da sala enquanto voc\xEA comandar o clube.</p><div class="row"><button onclick="T.clubSave()">Salvar</button><button onclick="T.clubSave(1)">Voltar ao original</button><button onclick="T.close()">Cancelar</button></div>`);
   }, bankBox2 = function(t, pd) {
     const lim = E.loanLimit(t), debt = t.debt || 0, med = t.med || 0;
     return `<div class="sunk pad" style="margin-top:8px"><b>\u{1F3E6} Banco</b><div class="small" style="margin:4px 0">D\xEDvida: <b>${fm(debt)}</b> \xB7 limite ${fm(lim)} \xB7 juros ${(E.RATE * 100).toFixed(1)}% por rodada${debt ? ` (\u2248 ${fm(debt * E.RATE)} por rodada)` : ""}</div>
@@ -1429,7 +1405,7 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   }, msg2 = function(s) {
     modal2("Aviso", `<p>${esc(s)}</p><button onclick="T.close()">OK</button>`);
   };
-  var crest = crest2, roomCfgScreen = roomCfgScreen2, onRoomsUpdate = onRoomsUpdate2, myPlayer = myPlayer2, myTeamId = myTeamId2, amJobless = amJobless2, my = my2, sig = sig2, setHum = setHum2, sync = sync2, realP = realP2, fixXI = fixXI2, makePreview = makePreview2, pkey = pkey2, pending = pending2, saveP = saveP2, deadlineInfo = deadlineInfo2, askBell = askBell2, beep = beep2, checkTurn = checkTurn2, toast = toast2, onData = onData2, onData0 = onData02, lobby = lobby2, render = render2, solo = solo2, soloNew = soloNew2, localAll = localAll2, firstLocal = firstLocal2, nextLocal = nextLocal2, passScreen = passScreen2, addMoreScreen = addMoreScreen2, startLocal = startLocal2, soloSave = soloSave2, localUid = localUid2, fbDb = fbDb2, chatBox = chatBox2, chatHtml = chatHtml2, drawChat = drawChat2, pin = pin2, myLink = myLink2, deviceScreen = deviceScreen2, resumeScreen = resumeScreen2, becomeUid = becomeUid2, doResume = doResume2, pickScreen = pickScreen2, nextInfo = nextInfo2, rosterBox = rosterBox2, home = home2, myOffers = myOffers2, confOf = confOf2, boardBox = boardBox2, joblessScreen = joblessScreen2, takeJob = takeJob2, hideJob = hideJob2, styleBox = styleBox2, capOpts = capOpts2, setTac = setTac2, setSt = setSt2, setTr = setTr2, toggleTheme = toggleTheme2, otherCoaches = otherCoaches2, propsTo = propsTo2, myProps = myProps2, accOf = accOf2, inTrade = inTrade2, tradeBox = tradeBox2, tradeScreen = tradeScreen2, trophyScreen = trophyScreen2, careerScreen = careerScreen2, honors = honors2, preview = preview2, autoGo = autoGo2, waitScreen = waitScreen2, squad = squad2, pitch = pitch2, swp = swp2, tog = tog2, ren = ren2, names = names2, doRen = doRen2, applyNames = applyNames2, actScreen = actScreen2, doLoan = doLoan2, undoLoan = undoLoan2, doRenew = doRenew2, undoRenew = undoRenew2, offerOf = offerOf2, sell = sell2, acc = acc2, unsell = unsell2, market = market2, buy = buy2, table = table2, results = results2, libBlock = libBlock2, supBlock = supBlock2, cup = cup2, scorers = scorers2, curConv = curConv2, selNext = selNext2, selBox = selBox2, convScreen = convScreen2, clubOv = clubOv2, clubScreen = clubScreen2, bankBox = bankBox2, bankSet = bankSet2, prizeBox = prizeBox2, finance = finance2, setPrice = setPrice2, expand = expand2, evRow = evRow2, curL = curL2, actx = actx2, tone = tone2, crowd = crowd2, sfx = sfx2, live = live2, spd = spd2, myPendMatch = myPendMatch2, needHalf = needHalf2, firstLocalPlaying = firstLocalPlaying2, nextLocalHalf = nextLocalHalf2, toHalf = toHalf2, halfScreen = halfScreen2, halfWait = halfWait2, seasonScreen = seasonScreen2, awardsBox = awardsBox2, seenSeason = seenSeason2, modal = modal2, close = close2, msg = msg2;
+  var crest = crest2, roomCfgScreen = roomCfgScreen2, onRoomsUpdate = onRoomsUpdate2, myPlayer = myPlayer2, myTeamId = myTeamId2, amJobless = amJobless2, my = my2, sig = sig2, setHum = setHum2, sync = sync2, realP = realP2, fixXI = fixXI2, makePreview = makePreview2, pkey = pkey2, pending = pending2, saveP = saveP2, deadlineInfo = deadlineInfo2, askBell = askBell2, beep = beep2, checkTurn = checkTurn2, toast = toast2, onData = onData2, onData0 = onData02, lobby = lobby2, render = render2, solo = solo2, soloNew = soloNew2, localAll = localAll2, firstLocal = firstLocal2, nextLocal = nextLocal2, passScreen = passScreen2, addMoreScreen = addMoreScreen2, startLocal = startLocal2, soloSave = soloSave2, localUid = localUid2, fbDb = fbDb2, chatBox = chatBox2, chatHtml = chatHtml2, drawChat = drawChat2, pin = pin2, myLink = myLink2, deviceScreen = deviceScreen2, resumeScreen = resumeScreen2, becomeUid = becomeUid2, doResume = doResume2, pickScreen = pickScreen2, nextInfo = nextInfo2, rosterBox = rosterBox2, home = home2, myOffers = myOffers2, confOf = confOf2, boardBox = boardBox2, joblessScreen = joblessScreen2, takeJob = takeJob2, hideJob = hideJob2, styleBox = styleBox2, capOpts = capOpts2, setTac = setTac2, setSt = setSt2, setTr = setTr2, toggleTheme = toggleTheme2, otherCoaches = otherCoaches2, propsTo = propsTo2, myProps = myProps2, accOf = accOf2, inTrade = inTrade2, tradeBox = tradeBox2, tradeScreen = tradeScreen2, trophyScreen = trophyScreen2, careerScreen = careerScreen2, honors = honors2, preview = preview2, autoGo = autoGo2, waitScreen = waitScreen2, squad = squad2, pitch = pitch2, swp = swp2, tog = tog2, ren = ren2, names = names2, doRen = doRen2, applyNames = applyNames2, actScreen = actScreen2, doLoan = doLoan2, undoLoan = undoLoan2, doRenew = doRenew2, undoRenew = undoRenew2, offerOf = offerOf2, sell = sell2, acc = acc2, unsell = unsell2, market = market2, buy = buy2, table = table2, results = results2, libBlock = libBlock2, supBlock = supBlock2, cup = cup2, scorers = scorers2, curConv = curConv2, selNext = selNext2, selBox = selBox2, convScreen = convScreen2, bankBox = bankBox2, bankSet = bankSet2, prizeBox = prizeBox2, finance = finance2, setPrice = setPrice2, expand = expand2, evRow = evRow2, curL = curL2, actx = actx2, tone = tone2, crowd = crowd2, sfx = sfx2, live = live2, spd = spd2, myPendMatch = myPendMatch2, needHalf = needHalf2, firstLocalPlaying = firstLocalPlaying2, nextLocalHalf = nextLocalHalf2, toHalf = toHalf2, halfScreen = halfScreen2, halfWait = halfWait2, seasonScreen = seasonScreen2, awardsBox = awardsBox2, seenSeason = seenSeason2, modal = modal2, close = close2, msg = msg2;
   const E = window.T98E;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1780,21 +1756,6 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
   let SWP = null;
   let mktF = "", mktA = false;
   const winner = (m) => m.sc[0] > m.sc[1] || m.sc[0] === m.sc[1] && m.pen && m.pen[0] > m.pen[1] ? m.h : m.a;
-  async function clubSave(reset) {
-    const c = reset ? null : { n: $("cbn").value.trim().slice(0, 24) || my2().n, s: ($("cbs").value.trim().toUpperCase() || my2().s).slice(0, 3), c1: $("cb1").value, c2: $("cb2").value };
-    close2();
-    if (MODE === "solo") {
-      myPlayer2().club = c;
-      soloSave2();
-      sync2();
-      return home2();
-    }
-    try {
-      await db.doc(`rooms/${ROOM.code}/players/${ME}`).update({ club: c || null });
-    } catch (e) {
-      msg2("N\xE3o foi poss\xEDvel salvar.");
-    }
-  }
   let AC = null;
   const sndOn = () => lsGet("rdm_snd") !== false;
   document.addEventListener("pointerdown", () => {
@@ -1864,8 +1825,6 @@ input,select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--
       saveP2();
       convScreen2();
     },
-    club: clubScreen2,
-    clubSave,
     snd: () => {
       lsSet("rdm_snd", !sndOn());
       const b = $("snd");
