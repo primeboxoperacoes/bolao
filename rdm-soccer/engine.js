@@ -1176,11 +1176,12 @@
     for (const p of act) {
       const tm = p.moves && p.moves["t" + md];
       if (!tm || !tm.props) continue;
-      for (const pr of tm.props) {
+      for (const pr of Object.values(tm.props)) {
+        if (!pr || !pr.id) continue;
         const q = act.find((x) => x.uid === pr.to);
         if (!q || own[p.uid] == null || own[q.uid] == null) continue;
         const am = q.moves && q.moves["a" + md];
-        if (am && am.acc && am.acc.indexOf(pr.id) >= 0) out.push({ id: pr.id, from: own[p.uid], to: own[q.uid], give: (pr.give || []).slice(0, 5), get: (pr.get || []).slice(0, 5), cash: Math.max(-50, Math.min(50, +pr.cash || 0)), pn: p.coach, qn: q.coach });
+        if (am && am.acc && Object.values(am.acc).map(String).indexOf(String(pr.id)) >= 0) out.push({ id: String(pr.id), from: own[p.uid], to: own[q.uid], give: Object.values(pr.give || {}).slice(0, 5), get: Object.values(pr.get || {}).slice(0, 5), cash: Math.max(-50, Math.min(50, +pr.cash || 0)), pn: p.coach, qn: q.coach });
       }
     }
     return out.sort((a, b) => a.id < b.id ? -1 : 1);
