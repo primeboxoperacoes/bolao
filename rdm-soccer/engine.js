@@ -116,6 +116,15 @@
   const REFP = [40, 25, 15, 30], TV = [1.1, 0.4, 0.15, 0.8], SPON = [0.9, 0.35, 0.12, 0.6];
   const DIVN = ["S\xE9rie A", "S\xE9rie B", "S\xE9rie C", "Exterior"];
   const LIBN = ["Quartas de final", "Semifinal", "Final"], LIBAT = [13, 27, 41];
+  const PRZ = {
+    A: [48.1, 45.7, 43.4, 40.9, 38.5, 36.1, 33.7, 31.3, 28.8, 26.4, 20.7, 19.2, 17.8, 17.3, 16.8, 16.3, 15.8, 15.3, 14.8, 14.3],
+    C8: 0.31,
+    C4: 0.34,
+    CUP: [1.07, 2, 3, 4, 9],
+    CUPF: [78, 34],
+    LIB: [20.5, 12],
+    LIBF: [130, 36.4]
+  };
   const ok = (p) => p.inj <= 0 && p.sus <= 0;
   const str = (t) => {
     const x = t.pl.slice().sort((a, b) => b.f - a.f).slice(0, 14);
@@ -656,26 +665,34 @@
       m.pen = [ph, pa];
     }
   }
+  function libPay(m, st) {
+    const w = winner(m), l = w === m.h ? m.a : m.h;
+    if (st < 2) {
+      team(m.h).cash += PRZ.LIB[st];
+      team(m.a).cash += PRZ.LIB[st];
+    } else {
+      team(l).cash += PRZ.LIBF[1];
+    }
+    return [w, l];
+  }
   function libRound(ms, moves) {
     const st = W.lib.stage;
     W.lib.hist.push(ms.map((m) => ({ h: m.h, a: m.a, sc: m.sc.slice(), pen: m.pen })));
     W.lib.alive = ms.map(winner);
-    const prize = [3, 6, 0][st];
-    for (const id of W.lib.alive) team(id).cash += prize;
     for (const m of ms) {
-      const w = winner(m), l = w === m.h ? m.a : m.h;
-      if (moves[w] !== void 0 && st < 2) news(w, `\u{1F30E} Libertadores: classificado! (${LIBN[st]}, +${fmt(prize)})`);
-      if (moves[l] !== void 0) news(l, `\u{1F30E} Libertadores: eliminado (${LIBN[st]}).`);
+      const [w, l] = libPay(m, st);
+      if (moves[w] !== void 0 && st < 2) news(w, `\u{1F30E} Libertadores: classificado! Cota da ${LIBN[st]}: +${fmt(PRZ.LIB[st])}`);
+      if (moves[l] !== void 0) news(l, st < 2 ? `\u{1F30E} Libertadores: eliminado (${LIBN[st]}). Cota: +${fmt(PRZ.LIB[st])}` : `\u{1F30E} Libertadores: vice-campe\xE3o! (+${fmt(PRZ.LIBF[1])})`);
     }
     W.lib.stage++;
     if (W.lib.alive.length === 1) libChamp(W.lib.alive[0]);
   }
   function libChamp(id) {
     W.lib.champ = id;
-    team(id).cash += 20;
+    team(id).cash += PRZ.LIBF[0];
     W.honors.push({ season: W.season, comp: "Libertadores", team: id });
     news(-1, `\u{1F30E} ${team(id).n} \xE9 campe\xE3o da Libertadores ${W.season}!`);
-    if (W._humans && W._humans[id]) news(id, "\u{1F30E} CAMPE\xC3O DA LIBERTADORES! (+R$ 20 mi)");
+    if (W._humans && W._humans[id]) news(id, `\u{1F30E} CAMPE\xC3O DA LIBERTADORES! (+${fmt(PRZ.LIBF[0])})`);
   }
   function libSim() {
     while (W.lib.alive.length > 1) {
@@ -694,6 +711,7 @@
         const w = g[0] > g[1] || pen && pen[0] > pen[1] ? a.id : b.id;
         hist.push({ h: a.id, a: b.id, sc: g, pen });
         nx.push(w);
+        libPay({ h: a.id, a: b.id, sc: g, pen }, W.lib.stage);
       }
       W.lib.hist.push(hist);
       W.lib.alive = nx;
@@ -800,16 +818,23 @@
       const st = W.cup.stage;
       W.cup.hist.push(ms.map((m) => ({ h: m.h, a: m.a, sc: m.sc.slice(), pen: m.pen })));
       W.cup.alive = ms.map(winner);
-      const prize = [0.3, 0.6, 1.2, 2.5, 5, 10][st];
-      for (const id of W.cup.alive) team(id).cash += prize;
+      const fin = st === 5, part = fin ? 0 : PRZ.CUP[st];
       for (const m of ms) {
         const w = winner(m), l = w === m.h ? m.a : m.h;
-        if (moves[w] !== void 0) news(w, `Copa: classificado na ${CUPN[st]}! (+${fmt(prize)})`);
-        if (moves[l] !== void 0) news(l, `Copa: eliminado na ${CUPN[st]}.`);
+        if (fin) {
+          team(w).cash += PRZ.CUPF[0];
+          team(l).cash += PRZ.CUPF[1];
+          if (moves[l] !== void 0) news(l, `Copa: vice-campe\xE3o! (+${fmt(PRZ.CUPF[1])})`);
+        } else {
+          team(w).cash += part;
+          team(l).cash += part;
+          if (moves[w] !== void 0) news(w, `Copa: classificado! Cota da ${CUPN[st]}: +${fmt(part)}`);
+          if (moves[l] !== void 0) news(l, `Copa: eliminado na ${CUPN[st]} (cota de ${fmt(part)}).`);
+        }
       }
       if (W.cup.alive.length === 1) {
         W.cup.champ = W.cup.alive[0];
-        team(W.cup.champ).cash += 15;
+        if (moves[W.cup.champ] !== void 0) news(W.cup.champ, `\u{1F3C6} CAMPE\xC3O DA COPA! (+${fmt(PRZ.CUPF[0])})`);
         news(-1, `\u{1F3C6} ${team(W.cup.champ).n} \xE9 campe\xE3o da Copa ${W.season}!`);
         W.honors.push({ season: W.season, comp: "Copa", team: W.cup.champ });
       }
@@ -934,10 +959,18 @@
       return x ? { n: x.p.n, t: x.t.id, g: x.p.g } : null;
     }) };
     for (let d = 0; d < 3; d++) W.honors.push({ season: W.season, comp: DIVN[d], team: st[d][0].id });
-    const prizes = [[40, 30, 24, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 3, 3], [8, 6, 5, 4, 3, 3, 2.5, 2.5, 2, 2, 2, 2, 1.5, 1.5, 1.5, 1.5, 1, 1, 1, 1]];
-    st[0].forEach((x, i) => team(x.id).cash += prizes[0][i]);
-    st[1].forEach((x, i) => team(x.id).cash += prizes[1][i]);
-    st[2].forEach((x, i) => team(x.id).cash += Math.max(0.3, 3 - i * 0.12));
+    st[0].forEach((x, i) => {
+      const v = PRZ.A[i] || PRZ.A[PRZ.A.length - 1];
+      team(x.id).cash += v;
+      if (moves[x.id] !== void 0) news(x.id, `\u{1F4B0} Premia\xE7\xE3o da S\xE9rie A pelo ${i + 1}\xBA lugar: ${fmt(v)}.`);
+    });
+    st[2].forEach((x, i) => {
+      const v = i < 4 ? PRZ.C8 + PRZ.C4 : i < 8 ? PRZ.C8 : 0;
+      if (v) {
+        team(x.id).cash += v;
+        if (moves[x.id] !== void 0) news(x.id, `\u{1F4B0} Premia\xE7\xE3o da S\xE9rie C (${i < 4 ? "G4" : "G8"}): ${fmt(v)}.`);
+      }
+    });
     if (W.lib) {
       if (W.lib.champ == null) libSim();
       sum.lib = { rounds: W.lib.hist.map((r, i) => ({ rn: LIBN[i], games: r.map((g) => ({ a: team(g.h).n, b: team(g.a).n, g: g.sc, pen: g.pen ? team(g.pen[0] > g.pen[1] ? g.h : g.a).n : null })) })), champ: team(W.lib.champ).n, champId: W.lib.champ, live: W.lib.live };
@@ -1268,7 +1301,7 @@
     }
     return W;
   }
-  G.T98E = { tradesFor, applyTrades, LIBN, setGoal, renewCost, jobless, active, fillXI, mkSnap, initWorld, rebuild, canStep, stepFrom, owners, stepA, stepB, halfNeeded, applyMoves, bench: (m, s) => bench(m, s), get W() {
+  G.T98E = { PRZ, tradesFor, applyTrades, LIBN, setGoal, renewCost, jobless, active, fillXI, mkSnap, initWorld, rebuild, canStep, stepFrom, owners, stepA, stepB, halfNeeded, applyMoves, bench: (m, s) => bench(m, s), get W() {
     return W;
   }, set W(v) {
     W = v;
